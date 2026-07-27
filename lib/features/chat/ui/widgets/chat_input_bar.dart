@@ -1,20 +1,13 @@
-import 'dart:async';
-import 'dart:io';
-
-import 'package:chat_app/core/constants/constants.dart';
-import 'package:chat_app/core/services/audio_recorder_service.dart';
 import 'package:chat_app/core/theme/app_colors.dart';
 import 'package:chat_app/core/utils/file_utils.dart';
+import 'package:chat_app/features/chat/cubit/chat_cubit.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'attachment_menu_sheet.dart';
 
 class ChatInputBar extends StatefulWidget {
-  const ChatInputBar({required this.onSendText, required this.onSendMedia, required this.onSendVoice, super.key});
-
-  final void Function(String text) onSendText;
-  final void Function(AttachResult result) onSendMedia;
-  final void Function(File file, int durationSeconds) onSendVoice;
+  const ChatInputBar({super.key});
 
   @override
   State<ChatInputBar> createState() => _ChatInputBarState();
@@ -22,72 +15,23 @@ class ChatInputBar extends StatefulWidget {
 
 class _ChatInputBarState extends State<ChatInputBar> {
   final _controller = TextEditingController();
-  bool _hasText = false;
-  bool _isRecording = false;
-  bool _cancelling = false;
-  Timer? _ticker;
-  Duration _elapsed = Duration.zero;
 
-  @override
-  void initState() {
-    super.initState();
-    _controller.addListener(() {
-      final has = _controller.text.trim().isNotEmpty;
-      if (has != _hasText) setState(() => _hasText = has);
-    });
-  }
-
-  void _send() {
+  void _send(BuildContext context) {
     final text = _controller.text;
     if (text.trim().isEmpty) return;
-    widget.onSendText(text);
+    context.read<ChatCubit>().sendTextMessage(text);
     _controller.clear();
   }
 
-  Future<void> _openAttachSheet() async {
+  Future<void> _openAttachSheet(BuildContext context) async {
     final result = await AttachmentMenuSheet.show(context);
-    if (result != null) widget.onSendMedia(result);
-  }
-
-  Future<void> _startRecording() async {
-    final started = await AudioRecorderService.instance.start();
-    if (!started) {
-      if (mounted) context.showErrorSnackBar(message: 'Microphone permission is required to record a voice message');
-      return;
-    }
-    setState(() {
-      _isRecording = true;
-      _cancelling = false;
-      _elapsed = Duration.zero;
-    });
-    _ticker = Timer.periodic(const Duration(milliseconds: 200), (_) {
-      if (!mounted) return;
-      setState(() => _elapsed = AudioRecorderService.instance.elapsed);
-    });
-  }
-
-  Future<void> _finishRecording({required bool cancel}) async {
-    if (!_isRecording) return;
-    _ticker?.cancel();
-    final shouldCancel = cancel || _cancelling;
-    final elapsedSeconds = _elapsed.inSeconds;
-    setState(() {
-      _isRecording = false;
-      _cancelling = false;
-    });
-    if (shouldCancel) {
-      await AudioRecorderService.instance.cancel();
-      return;
-    }
-    final file = await AudioRecorderService.instance.stop();
-    if (file != null) {
-      widget.onSendVoice(file, elapsedSeconds < 1 ? 1 : elapsedSeconds);
+    if (result != null && context.mounted) {
+      context.read<ChatCubit>().sendAttachment(result);
     }
   }
 
   @override
   void dispose() {
-    _ticker?.cancel();
     _controller.dispose();
     super.dispose();
   }
@@ -95,75 +39,79 @@ class _ChatInputBarState extends State<ChatInputBar> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return SafeArea(
-      top: false,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
-        decoration: BoxDecoration(
-          color: theme.colorScheme.surface,
-          border: Border(top: BorderSide(color: theme.colorScheme.outline)),
-        ),
-        child: _isRecording ? _recordingRow(theme) : _composerRow(theme),
+    return BlocListener<ChatCubit, ChatState>(
+      listenWhen: (previous, current) => previous.recordingError != current.recordingError,
+      listener: (context, state) {
+        final error = state.recordingError;
+        if (error == null) return;
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error)));
+        context.read<ChatCubit>().clearRecordingError();
+      },
+      child: BlocBuilder<ChatCubit, ChatState>(
+        buildWhen: (previous, current) =>
+            previous.isRecording != current.isRecording ||
+            previous.isCancelling != current.isCancelling ||
+            previous.recordingElapsedSeconds != current.recordingElapsedSeconds,
+        builder: (context, state) {
+          return SafeArea(
+            top: false,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
+              decoration: BoxDecoration(
+                color: theme.colorScheme.surface,
+                border: Border(top: BorderSide(color: theme.colorScheme.outline)),
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  if (!state.isRecording)
+                    IconButton(
+                      icon: const Icon(Icons.add_circle_outline_rounded),
+                      onPressed: () => _openAttachSheet(context),
+                      color: theme.colorScheme.primary,
+                    ),
+                  Expanded(child: state.isRecording ? _recordingInfo(theme, state) : _textField(theme)),
+                  const SizedBox(width: 2),
+                  _trailingControl(theme, state),
+                ],
+              ),
+            ),
+          );
+        },
       ),
     );
   }
 
-  Widget _composerRow(ThemeData theme) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.end,
-      children: [
-        IconButton(icon: const Icon(Icons.add_circle_outline_rounded), onPressed: _openAttachSheet, color: theme.colorScheme.primary),
-        Expanded(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxHeight: 120),
-            child: TextField(
-              controller: _controller,
-              minLines: 1,
-              maxLines: 5,
-              textCapitalization: TextCapitalization.sentences,
-              decoration: InputDecoration(
-                hintText: 'Message',
-                isDense: true,
-                contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(22), borderSide: BorderSide.none),
-                filled: true,
-                fillColor: theme.colorScheme.surfaceContainerHighest,
-              ),
-            ),
-          ),
+  Widget _textField(ThemeData theme) {
+    return ConstrainedBox(
+      constraints: const BoxConstraints(maxHeight: 120),
+      child: TextField(
+        controller: _controller,
+        minLines: 1,
+        maxLines: 5,
+        textCapitalization: TextCapitalization.sentences,
+        decoration: InputDecoration(
+          hintText: 'Message',
+          isDense: true,
+          contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+          border: OutlineInputBorder(borderRadius: BorderRadius.circular(22), borderSide: BorderSide.none),
+          filled: true,
+          fillColor: theme.colorScheme.surfaceContainerHighest,
         ),
-        const SizedBox(width: 2),
-        if (_hasText)
-          IconButton(icon: const Icon(Icons.send_rounded), onPressed: _send, color: theme.colorScheme.primary)
-        else
-          GestureDetector(
-            onLongPressStart: (_) => _startRecording(),
-            onLongPressMoveUpdate: (details) {
-              final dx = details.offsetFromOrigin.dx;
-              final shouldCancel = dx < -80;
-              if (shouldCancel != _cancelling) setState(() => _cancelling = shouldCancel);
-            },
-            onLongPressEnd: (_) => _finishRecording(cancel: false),
-            onLongPressCancel: () => _finishRecording(cancel: true),
-            child: Padding(
-              padding: const EdgeInsets.all(10),
-              child: Icon(Icons.mic_none_rounded, color: theme.colorScheme.primary),
-            ),
-          ),
-      ],
+      ),
     );
   }
 
-  Widget _recordingRow(ThemeData theme) {
+  Widget _recordingInfo(ThemeData theme, ChatState state) {
     return Row(
       children: [
         const SizedBox(width: 10),
         const _PulsingDot(),
         const SizedBox(width: 10),
-        Text(FileUtils.formatDuration(_elapsed.inSeconds), style: theme.textTheme.bodyMedium),
+        Text(FileUtils.formatDuration(state.recordingElapsedSeconds), style: theme.textTheme.bodyMedium),
         const Spacer(),
         AnimatedOpacity(
-          opacity: _cancelling ? 0.25 : 1,
+          opacity: state.isCancelling ? 0.25 : 1,
           duration: const Duration(milliseconds: 150),
           child: Row(
             mainAxisSize: MainAxisSize.min,
@@ -173,10 +121,39 @@ class _ChatInputBarState extends State<ChatInputBar> {
             ],
           ),
         ),
-        const Spacer(),
-        Icon(Icons.mic_rounded, color: _cancelling ? AppColors.danger : theme.colorScheme.primary),
-        const SizedBox(width: 14),
       ],
+    );
+  }
+
+  Widget _trailingControl(ThemeData theme, ChatState state) {
+    return ValueListenableBuilder<TextEditingValue>(
+      valueListenable: _controller,
+      builder: (context, value, _) {
+        final hasText = value.text.trim().isNotEmpty;
+        if (hasText && !state.isRecording) {
+          return IconButton(icon: const Icon(Icons.send_rounded), onPressed: () => _send(context), color: theme.colorScheme.primary);
+        }
+        final cubit = context.read<ChatCubit>();
+        return GestureDetector(
+          onTap: () {
+            if (state.isRecording) {
+              cubit.finishRecording(cancel: false);
+            } else {
+              cubit.startRecording();
+            }
+          },
+          onLongPressStart: (_) => cubit.startRecording(),
+          onLongPressMoveUpdate: (details) => cubit.updateRecordingCancelDrag(details.offsetFromOrigin.dx),
+          onLongPressEnd: (_) => cubit.finishRecording(cancel: false),
+          child: Padding(
+            padding: const EdgeInsets.all(10),
+            child: Icon(
+              state.isRecording ? Icons.mic_rounded : Icons.mic_none_rounded,
+              color: state.isCancelling ? AppColors.danger : theme.colorScheme.primary,
+            ),
+          ),
+        );
+      },
     );
   }
 }

@@ -91,7 +91,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
       final ext = FileUtils.extensionOf(media.fileName).toLowerCase();
       final path = await StorageService.instance.uploadAvatar(
         userId: myUserId,
-        file: media.file,
+        file: media.file!,
         extension: ext.isEmpty ? 'jpg' : ext,
         onProgress: (p) {
           if (mounted) setState(() => _avatarProgress = p);

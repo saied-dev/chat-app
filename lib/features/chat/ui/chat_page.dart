@@ -1,12 +1,8 @@
-import 'dart:io';
-
 import 'package:chat_app/core/constants/constants.dart';
-import 'package:chat_app/core/services/media_picker_service.dart';
 import 'package:chat_app/core/utils/formatters.dart';
 import 'package:chat_app/core/widgets/user_avatar.dart';
 import 'package:chat_app/features/chat/cubit/chat_cubit.dart';
 import 'package:chat_app/features/chat/models/message_model.dart';
-import 'package:chat_app/features/chat/ui/widgets/attachment_menu_sheet.dart';
 import 'package:chat_app/features/chat/ui/widgets/chat_input_bar.dart';
 import 'package:chat_app/features/chat/ui/widgets/chat_wallpaper.dart';
 import 'package:chat_app/features/chat/ui/widgets/day_divider.dart';
@@ -75,24 +71,6 @@ class _ChatView extends StatelessWidget {
   final String otherUserId;
   final String roomId;
 
-  void _sendText(BuildContext context, String text) => context.read<ChatCubit>().sendTextMessage(text);
-
-  void _sendMedia(BuildContext context, AttachResult result) => context.read<ChatCubit>().sendMediaMessage(media: result.media, type: result.type);
-
-  Future<void> _sendVoice(BuildContext context, File file, int seconds) async {
-    final size = await file.length();
-    final media = PickedMedia(
-      file: file,
-      fileName: 'voice_${DateTime.now().millisecondsSinceEpoch}.m4a',
-      fileSize: size,
-      mimeType: 'audio/m4a',
-      durationSeconds: seconds,
-    );
-    if (context.mounted) {
-      context.read<ChatCubit>().sendMediaMessage(media: media, type: MessageType.voice);
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -141,11 +119,19 @@ class _ChatView extends StatelessWidget {
           Expanded(
             child: ChatWallpaper(
               child: BlocBuilder<ChatCubit, ChatState>(
+                // Voice-recording fields tick every ~200ms while recording;
+                // without this guard the whole message list would rebuild
+                // on every tick even though none of the messages changed.
+                buildWhen: (previous, current) =>
+                    previous.status != current.status ||
+                    previous.messages != current.messages ||
+                    previous.otherLastReadAt != current.otherLastReadAt ||
+                    previous.uploadProgress != current.uploadProgress,
                 builder: (context, state) {
-                  if (state is ChatError) {
-                    return Center(child: Text(state.message));
+                  if (state.status == ChatStatus.error) {
+                    return Center(child: Text(state.errorMessage ?? 'Something went wrong'));
                   }
-                  if (state is ChatEmpty) {
+                  if (state.status == ChatStatus.empty) {
                     return Center(
                       child: Text(
                         'No messages yet. Say hi',
@@ -153,7 +139,7 @@ class _ChatView extends StatelessWidget {
                       ),
                     );
                   }
-                  if (state is! ChatLoaded) {
+                  if (state.status != ChatStatus.loaded) {
                     return const Center(child: CircularProgressIndicator());
                   }
 
@@ -188,11 +174,7 @@ class _ChatView extends StatelessWidget {
               ),
             ),
           ),
-          ChatInputBar(
-            onSendText: (text) => _sendText(context, text),
-            onSendMedia: (result) => _sendMedia(context, result),
-            onSendVoice: (file, seconds) => _sendVoice(context, file, seconds),
-          ),
+          const ChatInputBar(),
         ],
       ),
     );
@@ -212,9 +194,6 @@ class _DividerItem extends _TimelineItem {
   final DateTime date;
 }
 
-/// Interleaves day-divider markers into the (already newest-first) message
-/// list, and works out which messages should show the sender avatar (the
-/// most recent bubble in a consecutive run from the same sender).
 List<_TimelineItem> _buildTimeline(List<Message> messages) {
   final items = <_TimelineItem>[];
   for (var i = 0; i < messages.length; i++) {

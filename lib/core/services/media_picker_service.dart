@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:file_picker/file_picker.dart';
+import 'dart:typed_data';
 import 'package:image_picker/image_picker.dart';
 import 'package:mime/mime.dart';
 import 'package:path/path.dart' as path;
@@ -12,7 +13,8 @@ import 'package:video_thumbnail/video_thumbnail.dart' as video_thump;
 
 class PickedMedia {
   PickedMedia({
-    required this.file,
+    this.file,
+    this.bytes,
     required this.fileName,
     required this.fileSize,
     this.mimeType,
@@ -20,9 +22,11 @@ class PickedMedia {
     this.height,
     this.durationSeconds,
     this.thumbnailFile,
-  });
+  }) : assert(file != null || bytes != null, 'PickedMedia needs either a file or bytes');
 
-  final File file;
+  final File? file;
+
+  final Uint8List? bytes;
   final String fileName;
   final int fileSize;
   final String? mimeType;

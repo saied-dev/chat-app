@@ -1,5 +1,5 @@
 import 'dart:io';
-
+import 'dart:typed_data';
 import 'package:chat_app/core/constants/app_constants.dart';
 import 'package:chat_app/core/constants/constants.dart';
 import 'package:flutter_cache_manager/flutter_cache_manager.dart';
@@ -23,14 +23,19 @@ class StorageService {
     required String roomId,
     required String messageId,
     required String fileName,
-    required File file,
+    File? file,
+    Uint8List? bytes,
     void Function(double progress)? onProgress,
   }) async {
+    assert(file != null || bytes != null, 'uploadChatMedia needs either a file or bytes');
     onProgress?.call(0);
     final path = '$roomId/$messageId/$fileName';
-    await supabase.storage.from(StorageBuckets.chatMedia).upload(path, file, fileOptions: const FileOptions(upsert: true));
+    if (bytes != null) {
+      await supabase.storage.from(StorageBuckets.chatMedia).uploadBinary(path, bytes, fileOptions: const FileOptions(upsert: true));
+    } else {
+      await supabase.storage.from(StorageBuckets.chatMedia).upload(path, file!, fileOptions: const FileOptions(upsert: true));
+    }
     onProgress?.call(1);
-
     return path;
   }
 
@@ -52,7 +57,6 @@ class StorageService {
   }) async {
     final cached = await cacheManager.getFileFromCache(storagePath);
     if (cached != null) return cached.file;
-
     final url = await getSignedUrl(storagePath);
     File? result;
     await for (final response in cacheManager.getFileStream(url, key: storagePath, withProgress: true)) {
@@ -75,12 +79,9 @@ class StorageService {
     void Function(double progress)? onProgress,
   }) async {
     onProgress?.call(0);
-
     final path = '$userId/${DateTime.now().millisecondsSinceEpoch}.$extension';
-
     await supabase.storage.from(StorageBuckets.avatars).upload(path, file, fileOptions: const FileOptions(upsert: true));
     onProgress?.call(1);
-    // debugPrint('avatar path: $path');
     return path;
   }
 
