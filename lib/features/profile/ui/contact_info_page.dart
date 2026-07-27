@@ -3,7 +3,7 @@ import 'package:chat_app/core/services/media_cache_manager.dart';
 import 'package:chat_app/core/services/media_fetch_controller.dart';
 import 'package:chat_app/core/utils/formatters.dart';
 import 'package:chat_app/core/widgets/user_avatar.dart';
-import 'package:chat_app/features/auth/models/profile_model.dart';
+import 'package:chat_app/features/profile/models/profile_model.dart';
 import 'package:chat_app/features/chat/models/message_model.dart';
 import 'package:chat_app/features/chat/ui/media_viewer_page.dart';
 import 'package:flutter/material.dart';
@@ -70,6 +70,7 @@ class ContactInfoPage extends StatelessWidget {
 
 class _InfoCard extends StatelessWidget {
   const _InfoCard({required this.children});
+
   final List<Widget> children;
 
   @override
@@ -83,6 +84,7 @@ class _InfoCard extends StatelessWidget {
 
 class _SharedPhotosSection extends StatefulWidget {
   const _SharedPhotosSection({required this.roomId});
+
   final String roomId;
 
   @override
@@ -146,6 +148,7 @@ class _SharedPhotosSectionState extends State<_SharedPhotosSection> {
 
 class _PhotoTile extends StatefulWidget {
   const _PhotoTile({required this.message});
+
   final Message message;
 
   @override

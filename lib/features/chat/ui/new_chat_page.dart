@@ -1,7 +1,7 @@
 import 'package:chat_app/core/constants/constants.dart';
 import 'package:chat_app/core/widgets/user_avatar.dart';
-import 'package:chat_app/features/auth/models/profile_model.dart';
 import 'package:chat_app/features/chat/cubit/room_cubit.dart';
+import 'package:chat_app/features/profile/models/profile_model.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 

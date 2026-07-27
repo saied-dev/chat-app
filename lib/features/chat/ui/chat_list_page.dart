@@ -1,12 +1,12 @@
 import 'package:chat_app/core/theme/app_colors.dart';
 import 'package:chat_app/core/widgets/user_avatar.dart';
-import 'package:chat_app/features/auth/models/profile_model.dart';
 import 'package:chat_app/features/chat/cubit/room_cubit.dart';
 import 'package:chat_app/features/chat/models/room.dart';
 import 'package:chat_app/features/chat/ui/chat_page.dart';
 import 'package:chat_app/features/chat/ui/new_chat_page.dart';
 import 'package:chat_app/features/chat/ui/widgets/chat_list_tile.dart';
 import 'package:chat_app/features/profile/cubit/profile_cubit.dart';
+import 'package:chat_app/features/profile/models/profile_model.dart';
 import 'package:chat_app/features/profile/ui/settings_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';

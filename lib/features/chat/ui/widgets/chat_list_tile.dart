@@ -1,9 +1,9 @@
 import 'package:chat_app/core/theme/app_colors.dart';
 import 'package:chat_app/core/utils/formatters.dart';
 import 'package:chat_app/core/widgets/user_avatar.dart';
-import 'package:chat_app/features/auth/models/profile_model.dart';
 import 'package:chat_app/features/chat/models/message_model.dart';
 import 'package:chat_app/features/chat/models/room.dart';
+import 'package:chat_app/features/profile/models/profile_model.dart';
 import 'package:flutter/material.dart';
 import 'read_ticks.dart';
 

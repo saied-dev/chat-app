@@ -1,5 +1,5 @@
 import 'package:chat_app/core/constants/constants.dart';
-import 'package:chat_app/features/auth/models/profile_model.dart';
+import 'package:chat_app/features/profile/models/profile_model.dart';
 import 'package:chat_app/features/auth/ui/registration_page.dart';
 import 'package:chat_app/features/chat/cubit/room_cubit.dart';
 import 'package:chat_app/features/chat/ui/chat_page.dart';
