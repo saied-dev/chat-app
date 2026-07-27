@@ -1,7 +1,6 @@
 import 'package:chat_app/core/theme/app_colors.dart';
 import 'package:flutter/material.dart';
 
-
 class ReadTicks extends StatelessWidget {
   const ReadTicks({required this.isRead, super.key, this.color});
 

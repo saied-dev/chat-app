@@ -1,7 +1,6 @@
 import 'package:chat_app/core/utils/formatters.dart';
 import 'package:flutter/material.dart';
 
-
 class DayDivider extends StatelessWidget {
   const DayDivider({required this.date, super.key});
 
@@ -20,10 +19,7 @@ class DayDivider extends StatelessWidget {
             borderRadius: BorderRadius.circular(12),
             boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.04), blurRadius: 4, offset: const Offset(0, 1))],
           ),
-          child: Text(
-            dayDividerLabel(date),
-            style: theme.textTheme.labelSmall?.copyWith(fontWeight: FontWeight.w600),
-          ),
+          child: Text(dayDividerLabel(date), style: theme.textTheme.labelSmall?.copyWith(fontWeight: FontWeight.w600)),
         ),
       ),
     );

@@ -26,19 +26,14 @@ class AppTheme {
       outline: isDark ? AppColors.darkBorder : AppColors.lightBorder,
     );
 
-    final baseTextTheme = GoogleFonts.interTextTheme(
-      isDark ? ThemeData.dark().textTheme : ThemeData.light().textTheme,
-    );
+    final baseTextTheme = GoogleFonts.interTextTheme(isDark ? ThemeData.dark().textTheme : ThemeData.light().textTheme);
 
     final textTheme = baseTextTheme.copyWith(
       titleLarge: baseTextTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700),
       titleMedium: baseTextTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600),
       bodyLarge: baseTextTheme.bodyLarge?.copyWith(fontSize: 16),
       bodyMedium: baseTextTheme.bodyMedium?.copyWith(fontSize: 15),
-      labelSmall: baseTextTheme.labelSmall?.copyWith(
-        fontSize: 12,
-        color: isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary,
-      ),
+      labelSmall: baseTextTheme.labelSmall?.copyWith(fontSize: 12, color: isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary),
     );
 
     return ThemeData(
@@ -65,19 +60,13 @@ class AppTheme {
         margin: EdgeInsets.zero,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
       ),
-      dividerTheme: DividerThemeData(
-        color: isDark ? AppColors.darkBorder : AppColors.lightBorder,
-        thickness: 0.7,
-        space: 0.7,
-      ),
+      dividerTheme: DividerThemeData(color: isDark ? AppColors.darkBorder : AppColors.lightBorder, thickness: 0.7, space: 0.7),
       listTileTheme: ListTileThemeData(
         iconColor: isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary,
         textColor: isDark ? AppColors.darkTextPrimary : AppColors.lightTextPrimary,
       ),
       iconTheme: IconThemeData(color: isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary),
-      textButtonTheme: TextButtonThemeData(
-        style: TextButton.styleFrom(foregroundColor: colorScheme.primary),
-      ),
+      textButtonTheme: TextButtonThemeData(style: TextButton.styleFrom(foregroundColor: colorScheme.primary)),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
           foregroundColor: Colors.white,
@@ -92,14 +81,8 @@ class AppTheme {
         filled: true,
         fillColor: isDark ? AppColors.darkSurfaceAlt : AppColors.lightSurfaceAlt,
         contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
-          borderSide: BorderSide.none,
-        ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
-          borderSide: BorderSide.none,
-        ),
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
+        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
           borderSide: BorderSide(color: colorScheme.primary, width: 1.6),
@@ -112,9 +95,7 @@ class AppTheme {
       ),
       bottomSheetTheme: BottomSheetThemeData(
         backgroundColor: isDark ? AppColors.darkSurface : AppColors.lightSurface,
-        shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-        ),
+        shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
         modalElevation: 6,
       ),
       snackBarTheme: SnackBarThemeData(
@@ -124,9 +105,7 @@ class AppTheme {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       ),
       switchTheme: SwitchThemeData(
-        thumbColor: WidgetStateProperty.resolveWith(
-          (states) => states.contains(WidgetState.selected) ? colorScheme.primary : null,
-        ),
+        thumbColor: WidgetStateProperty.resolveWith((states) => states.contains(WidgetState.selected) ? colorScheme.primary : null),
         trackColor: WidgetStateProperty.resolveWith(
           (states) => states.contains(WidgetState.selected) ? colorScheme.primary.withValues(alpha: 0.5) : null,
         ),

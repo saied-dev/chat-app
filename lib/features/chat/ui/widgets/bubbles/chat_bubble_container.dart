@@ -1,7 +1,6 @@
 import 'package:chat_app/core/theme/app_colors.dart';
 import 'package:flutter/material.dart';
 
-
 class ChatBubbleContainer extends StatelessWidget {
   const ChatBubbleContainer({required this.isMine, required this.child, super.key, this.padding, this.color});
 
@@ -26,11 +25,7 @@ class ChatBubbleContainer extends StatelessWidget {
         bottomLeft: Radius.circular(isMine ? 16 : 4),
         bottomRight: Radius.circular(isMine ? 4 : 16),
       ),
-      child: Container(
-        padding: padding ?? const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-        color: background,
-        child: child,
-      ),
+      child: Container(padding: padding ?? const EdgeInsets.symmetric(horizontal: 12, vertical: 8), color: background, child: child),
     );
   }
 }

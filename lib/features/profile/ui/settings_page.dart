@@ -98,21 +98,9 @@ class SettingsPage extends StatelessWidget {
           ),
           const Divider(),
           const _SectionHeader('Appearance'),
-          const RadioListTile<ThemeMode>(
-            title: Text('Light'),
-            secondary: Icon(Icons.light_mode_outlined),
-            value: ThemeMode.light,
-          ),
-          const RadioListTile<ThemeMode>(
-            title: Text('Dark'),
-            secondary: Icon(Icons.dark_mode_outlined),
-            value: ThemeMode.dark,
-          ),
-          const RadioListTile<ThemeMode>(
-            title: Text('System default'),
-            secondary: Icon(Icons.brightness_auto_outlined),
-            value: ThemeMode.system,
-          ),
+          const RadioListTile<ThemeMode>(title: Text('Light'), secondary: Icon(Icons.light_mode_outlined), value: ThemeMode.light),
+          const RadioListTile<ThemeMode>(title: Text('Dark'), secondary: Icon(Icons.dark_mode_outlined), value: ThemeMode.dark),
+          const RadioListTile<ThemeMode>(title: Text('System default'), secondary: Icon(Icons.brightness_auto_outlined), value: ThemeMode.system),
           const Divider(),
           const _SectionHeader('Data and Storage'),
           const _StorageUsageTile(),
@@ -148,10 +136,7 @@ class _SectionHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
-      child: Text(
-        text,
-        style: Theme.of(context).textTheme.labelSmall?.copyWith(fontWeight: FontWeight.w700, letterSpacing: 0.3),
-      ),
+      child: Text(text, style: Theme.of(context).textTheme.labelSmall?.copyWith(fontWeight: FontWeight.w700, letterSpacing: 0.3)),
     );
   }
 }

@@ -1,14 +1,10 @@
 const _weekdayNames = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 const _weekdayShort = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-const _monthShort = [
-  'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-  'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
-];
+const _monthShort = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 bool isSameDay(DateTime a, DateTime b) => a.year == b.year && a.month == b.month && a.day == b.day;
 
 String _twoDigits(int n) => n.toString().padLeft(2, '0');
-
 
 String formatClock(DateTime dt, {bool use24Hour = false}) {
   if (use24Hour) {
@@ -43,7 +39,6 @@ String dayDividerLabel(DateTime dt) {
   if (dt.year == now.year) return '${_monthShort[dt.month - 1]} ${dt.day}';
   return '${_monthShort[dt.month - 1]} ${dt.day}, ${dt.year}';
 }
-
 
 String formatLastSeen(DateTime lastSeenAt, {bool use24Hour = false}) {
   final now = DateTime.now();

@@ -7,15 +7,8 @@ import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 import 'local_media_store.dart';
 import 'storage_service.dart';
 
-
 class MediaFetchController extends ChangeNotifier {
-  MediaFetchController({
-    required this.messageId,
-    required this.storagePath,
-    required this.fileName,
-    required this.type,
-    required this.cacheManager,
-  });
+  MediaFetchController({required this.messageId, required this.storagePath, required this.fileName, required this.type, required this.cacheManager});
 
   final String messageId;
   final String storagePath;
@@ -29,7 +22,6 @@ class MediaFetchController extends ChangeNotifier {
   Object? error;
 
   bool get isReady => file != null;
-
 
   Future<void> ensureLocal({bool auto = false}) async {
     if (file != null || isLoading) return;

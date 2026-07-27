@@ -46,7 +46,11 @@ class _MediaViewerPageState extends State<MediaViewerPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.black,
-      appBar: AppBar(backgroundColor: Colors.transparent, elevation: 0, iconTheme: const IconThemeData(color: Colors.white)),
+      appBar: AppBar(
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        iconTheme: const IconThemeData(color: Colors.white),
+      ),
       extendBodyBehindAppBar: true,
       body: Center(
         child: Hero(
@@ -54,7 +58,10 @@ class _MediaViewerPageState extends State<MediaViewerPage> {
           child: widget.imageFile != null
               ? InteractiveViewer(maxScale: 4, child: Image.file(widget.imageFile!, fit: BoxFit.contain))
               : (_controller != null && _controller!.value.isInitialized
-                    ? AspectRatio(aspectRatio: _controller!.value.aspectRatio, child: _VideoPlayerWithControls(controller: _controller!))
+                    ? AspectRatio(
+                        aspectRatio: _controller!.value.aspectRatio,
+                        child: _VideoPlayerWithControls(controller: _controller!),
+                      )
                     : const SizedBox(width: 40, height: 40, child: CircularProgressIndicator(color: Colors.white))),
         ),
       ),

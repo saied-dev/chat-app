@@ -5,7 +5,6 @@ import 'package:chat_app/core/constants/constants.dart';
 import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-
 class _SignedUrlEntry {
   _SignedUrlEntry(this.url, this.expiresAt);
 
@@ -29,13 +28,7 @@ class StorageService {
   }) async {
     onProgress?.call(0);
     final path = '$roomId/$messageId/$fileName';
-    await supabase.storage
-        .from(StorageBuckets.chatMedia)
-        .upload(
-          path,
-          file,
-          fileOptions: const FileOptions(upsert: true),
-        );
+    await supabase.storage.from(StorageBuckets.chatMedia).upload(path, file, fileOptions: const FileOptions(upsert: true));
     onProgress?.call(1);
 
     return path;
@@ -85,16 +78,9 @@ class StorageService {
 
     final path = '$userId/${DateTime.now().millisecondsSinceEpoch}.$extension';
 
-    await supabase.storage
-        .from(StorageBuckets.avatars)
-        .upload(
-          path,
-          file,
-          fileOptions: const FileOptions(upsert: true),
-
-        );
+    await supabase.storage.from(StorageBuckets.avatars).upload(path, file, fileOptions: const FileOptions(upsert: true));
     onProgress?.call(1);
-
+    // debugPrint('avatar path: $path');
     return path;
   }
 

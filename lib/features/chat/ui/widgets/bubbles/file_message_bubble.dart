@@ -5,10 +5,9 @@ import 'package:chat_app/core/services/media_fetch_controller.dart';
 import 'package:chat_app/core/utils/file_utils.dart';
 import 'package:chat_app/core/widgets/media_progress_ring.dart';
 import 'package:chat_app/features/chat/models/message_model.dart';
-import 'package:chat_app/features/chat/widgets/message_meta_row.dart';
+import 'package:chat_app/features/chat/ui/widgets/message_meta_row.dart';
 import 'package:flutter/material.dart';
 import 'package:open_filex/open_filex.dart';
-
 
 import 'chat_bubble_container.dart';
 
@@ -149,11 +148,7 @@ class _FileMessageBubbleState extends State<FileMessageBubble> {
                           _fileName,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontWeight: FontWeight.w600,
-                            fontSize: 14.5,
-                            color: isMine ? Colors.white : null,
-                          ),
+                          style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14.5, color: isMine ? Colors.white : null),
                         ),
                         const SizedBox(height: 2),
                         Text(subtitle, style: TextStyle(fontSize: 12, color: subtitleColor)),

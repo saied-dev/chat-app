@@ -14,7 +14,6 @@ class ChatLoaded extends ChatState {
   /// single vs. double read ticks on messages I sent.
   final DateTime? otherLastReadAt;
 
-
   final Map<String, double> uploadProgress;
 }
 

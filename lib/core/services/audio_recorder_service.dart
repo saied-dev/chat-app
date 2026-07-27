@@ -19,14 +19,10 @@ class AudioRecorderService {
     if (!await _recorder.hasPermission()) return false;
     final dir = await getTemporaryDirectory();
     final recordPath = path.join(dir.path, 'voice_${DateTime.now().millisecondsSinceEpoch}.m4a');
-    await _recorder.start(
-      const RecordConfig(bitRate: 64000),
-      path: recordPath,
-    );
+    await _recorder.start(const RecordConfig(bitRate: 64000), path: recordPath);
     _startedAt = DateTime.now();
     return true;
   }
-
 
   Stream<double> amplitudeStream() {
     return _recorder.onAmplitudeChanged(const Duration(milliseconds: 150)).map((amp) {

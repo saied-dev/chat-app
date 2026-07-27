@@ -4,7 +4,6 @@ import 'package:chat_app/features/chat/models/message_model.dart';
 import 'package:path/path.dart' as path;
 import 'package:path_provider/path_provider.dart';
 
-
 class LocalMediaStore {
   LocalMediaStore._();
   static final LocalMediaStore instance = LocalMediaStore._();
@@ -48,12 +47,7 @@ class LocalMediaStore {
     return File(path.join(dir.path, fileName));
   }
 
-  Future<File> saveOutgoing({
-    required String messageId,
-    required String sourcePath,
-    required String fileName,
-    required MessageType type,
-  }) async {
+  Future<File> saveOutgoing({required String messageId, required String sourcePath, required String fileName, required MessageType type}) async {
     final destination = await fileFor(messageId: messageId, fileName: fileName, type: type);
     if (await destination.exists()) return destination;
     return File(sourcePath).copy(destination.path);

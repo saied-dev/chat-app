@@ -55,10 +55,7 @@ class PresenceService with WidgetsBindingObserver {
     final user = supabase.auth.currentUser;
     if (user == null) return;
     try {
-      await supabase.from('profiles').update({
-        'status': 'offline',
-        'last_seen_at': DateTime.now().toUtc().toIso8601String(),
-      }).eq('id', user.id);
+      await supabase.from('profiles').update({'status': 'offline', 'last_seen_at': DateTime.now().toUtc().toIso8601String()}).eq('id', user.id);
     } catch (_) {
       // Best-effort.
     }

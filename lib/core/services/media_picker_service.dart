@@ -39,12 +39,7 @@ class MediaPickerService {
   final ImagePicker _imagePicker = ImagePicker();
 
   Future<PickedMedia?> pickImage({required ImageSource source}) async {
-    final xfile = await _imagePicker.pickImage(
-      source: source,
-      maxWidth: 2048,
-      maxHeight: 2048,
-      imageQuality: 88,
-    );
+    final xfile = await _imagePicker.pickImage(source: source, maxWidth: 2048, maxHeight: 2048, imageQuality: 88);
     if (xfile == null) return null;
     final file = File(xfile.path);
     final bytes = await file.readAsBytes();
@@ -57,7 +52,7 @@ class MediaPickerService {
       height = frame.image.height;
       frame.image.dispose();
     } catch (e) {
-      dev.log(name: 'MediaPickerServices.pickImage','picking image error is: $e');
+      dev.log(name: 'MediaPickerServices.pickImage', 'picking image error is: $e');
     }
     return PickedMedia(
       file: file,
@@ -86,7 +81,7 @@ class MediaPickerService {
       durationSeconds = controller.value.duration.inSeconds;
       await controller.dispose();
     } catch (e) {
-      dev.log(name: 'MediaPickerServices.pickVideo','picking video error is: $e');
+      dev.log(name: 'MediaPickerServices.pickVideo', 'picking video error is: $e');
     }
 
     File? thumbnailFile;
@@ -101,8 +96,7 @@ class MediaPickerService {
       );
       if (thumbPath != null) thumbnailFile = File(thumbPath);
     } catch (e) {
-      dev.log(name: 'MediaPickerServices.pickVideo','video thumbnail error is: $e');
-
+      dev.log(name: 'MediaPickerServices.pickVideo', 'video thumbnail error is: $e');
     }
 
     return PickedMedia(
@@ -126,14 +120,7 @@ class MediaPickerService {
       final path = platformFile.path;
       if (path == null) continue;
       final file = File(path);
-      picked.add(
-        PickedMedia(
-          file: file,
-          fileName: platformFile.name,
-          fileSize: platformFile.size,
-          mimeType: lookupMimeType(path),
-        ),
-      );
+      picked.add(PickedMedia(file: file, fileName: platformFile.name, fileSize: platformFile.size, mimeType: lookupMimeType(path)));
     }
     return picked;
   }

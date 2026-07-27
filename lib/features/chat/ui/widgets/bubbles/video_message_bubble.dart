@@ -6,9 +6,8 @@ import 'package:chat_app/core/utils/file_utils.dart';
 import 'package:chat_app/core/widgets/media_progress_ring.dart';
 import 'package:chat_app/features/chat/models/message_model.dart';
 import 'package:chat_app/features/chat/ui/media_viewer_page.dart';
-import 'package:chat_app/features/chat/widgets/message_meta_row.dart';
+import 'package:chat_app/features/chat/ui/widgets/message_meta_row.dart';
 import 'package:flutter/material.dart';
-
 
 import 'chat_bubble_container.dart';
 
@@ -184,10 +183,7 @@ class _VideoMessageBubbleState extends State<VideoMessageBubble> {
                   crossAxisAlignment: CrossAxisAlignment.end,
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text(
-                      message.content!,
-                      style: TextStyle(color: message.isMine ? Colors.white : null, fontSize: 15, height: 1.3),
-                    ),
+                    Text(message.content!, style: TextStyle(color: message.isMine ? Colors.white : null, fontSize: 15, height: 1.3)),
                     const SizedBox(height: 4),
                     MessageMetaRow(
                       time: message.createdAt,

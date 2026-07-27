@@ -11,9 +11,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 part 'room_state.dart';
-class RoomCubit extends Cubit<RoomState> {
-  RoomCubit() : super(RoomsLoading());
 
+class RoomCubit extends Cubit<RoomState> {
+  RoomCubit({required this.profilesCubit}) : super(RoomsLoading());
+  final ProfilesCubit profilesCubit;
   late final String _myUserId;
   List<Profile> _newUsers = [];
   List<Room> _rooms = [];
@@ -22,7 +23,7 @@ class RoomCubit extends Cubit<RoomState> {
   StreamSubscription<List<Map<String, dynamic>>>? _participantsSub;
   bool _initialized = false;
 
-  Future<void> initializeRooms(BuildContext context) async {
+  Future<void> initializeRooms() async {
     if (_initialized) return;
     _initialized = true;
     _myUserId = myUserId;
@@ -31,18 +32,18 @@ class RoomCubit extends Cubit<RoomState> {
       final data = await supabase.from('profiles').select().not('id', 'eq', _myUserId).order('created_at').limit(20);
       _newUsers = (data as List).map((m) => Profile.fromMap(m as Map<String, dynamic>)).toList();
     } catch (e) {
-      dev.log(name: 'RoomCubit.initializeRooms',  'loading profiles failed: $e');
+      dev.log(name: 'RoomCubit.initializeRooms', 'loading profiles failed: $e');
 
       _newUsers = [];
     }
 
-    _participantsSub = supabase.from('room_participants').stream(primaryKey: ['room_id', 'profile_id']).listen(
-      (rows) => _rebuildRooms(rows, context),
-      onError: (e, _) => emit(RoomsError('Error loading rooms: $e')),
-    );
+    _participantsSub = supabase
+        .from('room_participants')
+        .stream(primaryKey: ['room_id', 'profile_id'])
+        .listen((rows) => _rebuildRooms(rows), onError: (e, _) => emit(RoomsError('Error loading rooms: $e')));
   }
 
-  void _rebuildRooms(List<Map<String, dynamic>> rows, BuildContext context) {
+  void _rebuildRooms(List<Map<String, dynamic>> rows) {
     final byRoom = <String, List<Map<String, dynamic>>>{};
     for (final row in rows) {
       byRoom.putIfAbsent(row['room_id'] as String, () => []).add(row);
@@ -88,12 +89,7 @@ class RoomCubit extends Cubit<RoomState> {
       );
 
       _messagePreviewSubs.putIfAbsent(entry.key, () => _subscribeToRoomMessages(entry.key));
-      ProfilesCubit profilesCubit;
-      try {
-        profilesCubit = BlocProvider.of<ProfilesCubit>(context);
-      } catch (_) {
-        continue;
-      }
+
       profilesCubit.getProfile((other['profile_id']) as String);
     }
 
@@ -130,11 +126,7 @@ class RoomCubit extends Cubit<RoomState> {
             return m.createdAt.isAfter(myReadAt);
           }).length;
 
-          _rooms[index] = _rooms[index].copyWith(
-            lastMessage: last,
-            clearLastMessage: last == null,
-            unreadCount: unread,
-          );
+          _rooms[index] = _rooms[index].copyWith(lastMessage: last, clearLastMessage: last == null, unreadCount: unread);
           _sortAndEmit();
         });
   }
@@ -148,11 +140,7 @@ class RoomCubit extends Cubit<RoomState> {
         return bt.compareTo(at);
       });
     emit(
-      RoomsLoaded(
-        rooms: sorted.where((r) => !r.isArchived).toList(),
-        archivedRooms: sorted.where((r) => r.isArchived).toList(),
-        newUsers: _newUsers,
-      ),
+      RoomsLoaded(rooms: sorted.where((r) => !r.isArchived).toList(), archivedRooms: sorted.where((r) => r.isArchived).toList(), newUsers: _newUsers),
     );
   }
 
@@ -166,12 +154,13 @@ class RoomCubit extends Cubit<RoomState> {
 
   Future<void> setMuted(String roomId, bool muted) => _updateAndPersist(roomId, isMuted: muted, column: 'is_muted', value: muted);
 
-  Future<void> setArchived(String roomId, bool archived) =>
-      _updateAndPersist(roomId, isArchived: archived, column: 'is_archived', value: archived);
+  Future<void> setArchived(String roomId, bool archived) => _updateAndPersist(roomId, isArchived: archived, column: 'is_archived', value: archived);
 
   Future<void> _updateAndPersist(
     String roomId, {
-    required String column, required bool value, bool? isPinned,
+    required String column,
+    required bool value,
+    bool? isPinned,
     bool? isMuted,
     bool? isArchived,
   }) async {

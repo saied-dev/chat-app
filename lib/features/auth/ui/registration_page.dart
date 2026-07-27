@@ -61,7 +61,7 @@ class _RegisterPageState extends State<RegisterPage> {
     final username = _usernameController.text;
     try {
       await supabase.auth.signUp(email: email, password: password, data: {'username': username}, emailRedirectTo: 'io.supabase.chat://login');
-      if(!mounted) return;
+      if (!mounted) return;
       context.showSnackBar(message: 'Please check your inbox for confirmation email.');
     } on AuthException catch (error) {
       debugPrint('registering error is: $error');

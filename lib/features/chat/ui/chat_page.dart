@@ -6,11 +6,11 @@ import 'package:chat_app/core/utils/formatters.dart';
 import 'package:chat_app/core/widgets/user_avatar.dart';
 import 'package:chat_app/features/chat/cubit/chat_cubit.dart';
 import 'package:chat_app/features/chat/models/message_model.dart';
-import 'package:chat_app/features/chat/widgets/attachment_menu_sheet.dart';
-import 'package:chat_app/features/chat/widgets/chat_input_bar.dart';
-import 'package:chat_app/features/chat/widgets/chat_wallpaper.dart';
-import 'package:chat_app/features/chat/widgets/day_divider.dart';
-import 'package:chat_app/features/chat/widgets/message_bubble.dart';
+import 'package:chat_app/features/chat/ui/widgets/attachment_menu_sheet.dart';
+import 'package:chat_app/features/chat/ui/widgets/chat_input_bar.dart';
+import 'package:chat_app/features/chat/ui/widgets/chat_wallpaper.dart';
+import 'package:chat_app/features/chat/ui/widgets/day_divider.dart';
+import 'package:chat_app/features/chat/ui/widgets/message_bubble.dart';
 import 'package:chat_app/features/profile/cubit/profile_cubit.dart';
 import 'package:chat_app/features/profile/ui/contact_info_page.dart';
 import 'package:flutter/material.dart';
@@ -77,8 +77,7 @@ class _ChatView extends StatelessWidget {
 
   void _sendText(BuildContext context, String text) => context.read<ChatCubit>().sendTextMessage(text);
 
-  void _sendMedia(BuildContext context, AttachResult result) =>
-      context.read<ChatCubit>().sendMediaMessage(media: result.media, type: result.type);
+  void _sendMedia(BuildContext context, AttachResult result) => context.read<ChatCubit>().sendMediaMessage(media: result.media, type: result.type);
 
   Future<void> _sendVoice(BuildContext context, File file, int seconds) async {
     final size = await file.length();
@@ -89,7 +88,7 @@ class _ChatView extends StatelessWidget {
       mimeType: 'audio/m4a',
       durationSeconds: seconds,
     );
-    if(context.mounted){
+    if (context.mounted) {
       context.read<ChatCubit>().sendMediaMessage(media: media, type: MessageType.voice);
     }
   }

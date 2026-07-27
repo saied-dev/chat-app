@@ -7,7 +7,6 @@ import 'package:chat_app/features/chat/models/message_model.dart';
 import 'package:chat_app/features/chat/ui/media_viewer_page.dart';
 import 'package:flutter/material.dart';
 
-
 import '../message_meta_row.dart';
 import 'chat_bubble_container.dart';
 
@@ -71,9 +70,7 @@ class _ImageMessageBubbleState extends State<ImageMessageBubble> {
 
     final Widget imageArea = AspectRatio(
       aspectRatio: _aspectRatio.clamp(0.6, 1.8),
-      child: file != null
-          ? Image.file(file, fit: BoxFit.cover, width: double.infinity, height: double.infinity)
-          : Container(color: Colors.black12),
+      child: file != null ? Image.file(file, fit: BoxFit.cover, width: double.infinity, height: double.infinity) : Container(color: Colors.black12),
     );
 
     MediaTransferPhase phase;
@@ -111,9 +108,7 @@ class _ImageMessageBubbleState extends State<ImageMessageBubble> {
               fit: StackFit.passthrough,
               children: [
                 GestureDetector(
-                  onTap: file != null
-                      ? () => Navigator.of(context).push(MediaViewerPage.route(imageFile: file, heroTag: message.id))
-                      : null,
+                  onTap: file != null ? () => Navigator.of(context).push(MediaViewerPage.route(imageFile: file, heroTag: message.id)) : null,
                   child: Hero(tag: message.id, child: imageArea),
                 ),
                 if (phase != MediaTransferPhase.ready)
@@ -147,10 +142,7 @@ class _ImageMessageBubbleState extends State<ImageMessageBubble> {
                   crossAxisAlignment: CrossAxisAlignment.end,
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text(
-                      message.content!,
-                      style: TextStyle(color: message.isMine ? Colors.white : null, fontSize: 15, height: 1.3),
-                    ),
+                    Text(message.content!, style: TextStyle(color: message.isMine ? Colors.white : null, fontSize: 15, height: 1.3)),
                     const SizedBox(height: 4),
                     MessageMetaRow(
                       time: message.createdAt,

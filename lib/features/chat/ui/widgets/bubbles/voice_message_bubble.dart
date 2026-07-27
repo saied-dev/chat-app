@@ -7,10 +7,9 @@ import 'package:chat_app/core/services/media_fetch_controller.dart';
 import 'package:chat_app/core/utils/file_utils.dart';
 import 'package:chat_app/core/widgets/media_progress_ring.dart';
 import 'package:chat_app/features/chat/models/message_model.dart';
-import 'package:chat_app/features/chat/widgets/message_meta_row.dart';
+import 'package:chat_app/features/chat/ui/widgets/message_meta_row.dart';
 import 'package:flutter/material.dart';
 import 'package:just_audio/just_audio.dart';
-
 
 import 'chat_bubble_container.dart';
 
@@ -152,7 +151,9 @@ class _VoiceMessageBubbleState extends State<VoiceMessageBubble> {
                       : MediaProgressRing(phase: phase, progress: progress, size: 36, dimBackground: false),
                 ),
                 const SizedBox(width: 8),
-                Expanded(child: _Waveform(seed: message.id, progress: playedFraction, color: accent)),
+                Expanded(
+                  child: _Waveform(seed: message.id, progress: playedFraction, color: accent),
+                ),
               ],
             ),
             const SizedBox(height: 2),
@@ -161,10 +162,7 @@ class _VoiceMessageBubbleState extends State<VoiceMessageBubble> {
               children: [
                 Padding(
                   padding: const EdgeInsets.only(left: 46),
-                  child: Text(
-                    label,
-                    style: TextStyle(fontSize: 11.5, color: isMine ? Colors.white.withValues(alpha: 0.85) : null),
-                  ),
+                  child: Text(label, style: TextStyle(fontSize: 11.5, color: isMine ? Colors.white.withValues(alpha: 0.85) : null)),
                 ),
                 MessageMetaRow(
                   time: message.createdAt,
@@ -213,10 +211,7 @@ class _Waveform extends StatelessWidget {
               return Container(
                 width: barWidth,
                 height: 22 * heights[i],
-                decoration: BoxDecoration(
-                  color: played ? color : color.withValues(alpha: 0.32),
-                  borderRadius: BorderRadius.circular(2),
-                ),
+                decoration: BoxDecoration(color: played ? color : color.withValues(alpha: 0.32), borderRadius: BorderRadius.circular(2)),
               );
             }),
           );

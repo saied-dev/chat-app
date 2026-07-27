@@ -13,7 +13,6 @@ import 'package:uuid/uuid.dart';
 
 part 'chat_state.dart';
 
-
 class ChatCubit extends Cubit<ChatState> {
   ChatCubit({required this.roomId}) : super(ChatInitial()) {
     _init();
@@ -39,33 +38,21 @@ class ChatCubit extends Cubit<ChatState> {
   void _init() {
     _myUserId = myUserId;
 
-    _messagesSub = supabase
-        .from('messages')
-        .stream(primaryKey: ['id'])
-        .eq('room_id', roomId)
-        .order('created_at')
-        .listen(
-          (rows) {
-            _serverMessages = rows.map((row) => Message.fromMap(map: row, myUserId: _myUserId)).toList();
-            _pendingMessages.removeWhere((id, _) => _serverMessages.any((m) => m.id == id));
-            _emit();
-            _markAsRead();
-          },
-          onError: (error, _) => emit(ChatError(error.toString())),
-        );
+    _messagesSub = supabase.from('messages').stream(primaryKey: ['id']).eq('room_id', roomId).order('created_at').listen((rows) {
+      _serverMessages = rows.map((row) => Message.fromMap(map: row, myUserId: _myUserId)).toList();
+      _pendingMessages.removeWhere((id, _) => _serverMessages.any((m) => m.id == id));
+      _emit();
+      _markAsRead();
+    }, onError: (error, _) => emit(ChatError(error.toString())));
 
-    _participantsSub = supabase
-        .from('room_participants')
-        .stream(primaryKey: ['room_id', 'profile_id'])
-        .eq('room_id', roomId)
-        .listen((rows) {
-          for (final row in rows) {
-            if (row['profile_id'] != _myUserId && row['last_read_at'] != null) {
-              _otherLastReadAt = DateTime.parse(row['last_read_at'] as String).toLocal();
-            }
-          }
-          _emit();
-        });
+    _participantsSub = supabase.from('room_participants').stream(primaryKey: ['room_id', 'profile_id']).eq('room_id', roomId).listen((rows) {
+      for (final row in rows) {
+        if (row['profile_id'] != _myUserId && row['last_read_at'] != null) {
+          _otherLastReadAt = DateTime.parse(row['last_read_at'] as String).toLocal();
+        }
+      }
+      _emit();
+    });
 
     _markAsRead();
   }
@@ -92,7 +79,7 @@ class ChatCubit extends Cubit<ChatState> {
           .eq('room_id', roomId)
           .eq('profile_id', _myUserId);
     } catch (e) {
-      dev.log(name: 'ChatCubit._markAsRead',  'marking as read error is: $e');
+      dev.log(name: 'ChatCubit._markAsRead', 'marking as read error is: $e');
     }
   }
 
@@ -101,14 +88,7 @@ class ChatCubit extends Cubit<ChatState> {
     if (trimmed.isEmpty) return;
 
     final id = _uuid.v4();
-    final message = Message(
-      id: id,
-      roomId: roomId,
-      profileId: _myUserId,
-      content: trimmed,
-      createdAt: DateTime.now(),
-      isMine: true,
-    );
+    final message = Message(id: id, roomId: roomId, profileId: _myUserId, content: trimmed, createdAt: DateTime.now(), isMine: true);
     _pendingMessages[id] = message;
     _emit();
 
@@ -131,12 +111,7 @@ class ChatCubit extends Cubit<ChatState> {
 
     File localFile;
     try {
-      localFile = await LocalMediaStore.instance.saveOutgoing(
-        messageId: id,
-        sourcePath: media.file.path,
-        fileName: fileName,
-        type: type,
-      );
+      localFile = await LocalMediaStore.instance.saveOutgoing(messageId: id, sourcePath: media.file.path, fileName: fileName, type: type);
     } catch (_) {
       localFile = media.file;
     }
@@ -151,7 +126,7 @@ class ChatCubit extends Cubit<ChatState> {
           type: type,
         );
       } catch (e) {
-        dev.log(name: 'LoginPage.sendMediaMessage',  'saving thumbnail failed: $e');
+        dev.log(name: 'LoginPage.sendMediaMessage', 'saving thumbnail failed: $e');
       }
     }
 
@@ -192,12 +167,7 @@ class ChatCubit extends Cubit<ChatState> {
 
       String? thumbPath;
       if (localThumb != null) {
-        thumbPath = await StorageService.instance.uploadChatMedia(
-          roomId: roomId,
-          messageId: id,
-          fileName: 'thumb_$fileName.jpg',
-          file: localThumb,
-        );
+        thumbPath = await StorageService.instance.uploadChatMedia(roomId: roomId, messageId: id, fileName: 'thumb_$fileName.jpg', file: localThumb);
       }
 
       message = message.copyWith(mediaPath: mediaPath, mediaThumbnailPath: thumbPath, sendStatus: MessageSendStatus.sent);
@@ -252,7 +222,7 @@ class ChatCubit extends Cubit<ChatState> {
       _emit();
       await supabase.from('messages').insert(updated.toMap());
     } catch (e) {
-      dev.log(name: 'LoginPage.retrySend',  'retrySend in failed: $e');
+      dev.log(name: 'LoginPage.retrySend', 'retrySend in failed: $e');
 
       _uploadProgress.remove(messageId);
       _pendingMessages[messageId] = pending.copyWith(sendStatus: MessageSendStatus.failed);
@@ -271,16 +241,12 @@ class ChatCubit extends Cubit<ChatState> {
   Future<void> deleteMessage(Message message) async {
     try {
       await supabase.from('messages').delete().eq('id', message.id);
-      final paths = [
-        if (message.mediaPath != null) message.mediaPath!,
-        if (message.mediaThumbnailPath != null) message.mediaThumbnailPath!,
-      ];
+      final paths = [if (message.mediaPath != null) message.mediaPath!, if (message.mediaThumbnailPath != null) message.mediaThumbnailPath!];
       if (paths.isNotEmpty) {
         await StorageService.instance.deleteChatMedia(paths);
       }
     } catch (e) {
-      dev.log(name: 'LoginPage.deleteMessage',  'deleteMessage in failed: $e');
-
+      dev.log(name: 'LoginPage.deleteMessage', 'deleteMessage in failed: $e');
     }
   }
 

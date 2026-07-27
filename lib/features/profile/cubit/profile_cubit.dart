@@ -37,7 +37,7 @@ class ProfilesCubit extends Cubit<ProfilesState> {
             emit(ProfilesLoaded(profiles: Map.of(_profiles)));
           },
           onError: (e, _) {
-            dev.log(name: 'ProfileCubit._listen',  'loading profiles failed: $e');
+            dev.log(name: 'ProfileCubit._listen', 'loading profiles failed: $e');
           },
         );
   }
@@ -51,7 +51,7 @@ class ProfilesCubit extends Cubit<ProfilesState> {
       emit(ProfilesLoaded(profiles: Map.of(_profiles)));
       return profile;
     } catch (e) {
-      dev.log(name: 'ProfileCubit.getProfile',  'getting profiles failed: $e');
+      dev.log(name: 'ProfileCubit.getProfile', 'getting profiles failed: $e');
 
       return null;
     }

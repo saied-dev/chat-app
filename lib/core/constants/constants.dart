@@ -23,11 +23,6 @@ extension ShowSnackBar on BuildContext {
   void showErrorSnackBar({required String message}) {
     ScaffoldMessenger.of(this)
       ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(message),
-          backgroundColor: Theme.of(this).colorScheme.error,
-        ),
-      );
+      ..showSnackBar(SnackBar(content: Text(message), backgroundColor: Theme.of(this).colorScheme.error));
   }
 }

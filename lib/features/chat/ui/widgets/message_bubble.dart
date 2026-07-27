@@ -4,7 +4,6 @@ import 'package:chat_app/features/chat/models/message_model.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-
 import 'bubbles/file_message_bubble.dart';
 import 'bubbles/image_message_bubble.dart';
 import 'bubbles/text_message_bubble.dart';
@@ -13,7 +12,13 @@ import 'bubbles/voice_message_bubble.dart';
 
 class MessageBubble extends StatelessWidget {
   const MessageBubble({
-    required this.message, required this.isRead, required this.showAvatar, required this.otherInitials, required this.onRetry, required this.onDelete, super.key,
+    required this.message,
+    required this.isRead,
+    required this.showAvatar,
+    required this.otherInitials,
+    required this.onRetry,
+    required this.onDelete,
+    super.key,
     this.otherAvatarPath,
     this.uploadProgress,
   });
@@ -86,9 +91,7 @@ class MessageBubble extends StatelessWidget {
           if (!message.isMine) ...[
             SizedBox(
               width: 28,
-              child: showAvatar
-                  ? UserAvatar(avatarPath: otherAvatarPath, initials: otherInitials, radius: 14)
-                  : const SizedBox.shrink(),
+              child: showAvatar ? UserAvatar(avatarPath: otherAvatarPath, initials: otherInitials, radius: 14) : const SizedBox.shrink(),
             ),
             const SizedBox(width: 6),
           ],

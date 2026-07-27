@@ -133,20 +133,23 @@ class _ChatInputBarState extends State<ChatInputBar> {
           ),
         ),
         const SizedBox(width: 2),
-        if (_hasText) IconButton(icon: const Icon(Icons.send_rounded), onPressed: _send, color: theme.colorScheme.primary) else GestureDetector(
-                onLongPressStart: (_) => _startRecording(),
-                onLongPressMoveUpdate: (details) {
-                  final dx = details.offsetFromOrigin.dx;
-                  final shouldCancel = dx < -80;
-                  if (shouldCancel != _cancelling) setState(() => _cancelling = shouldCancel);
-                },
-                onLongPressEnd: (_) => _finishRecording(cancel: false),
-                onLongPressCancel: () => _finishRecording(cancel: true),
-                child: Padding(
-                  padding: const EdgeInsets.all(10),
-                  child: Icon(Icons.mic_none_rounded, color: theme.colorScheme.primary),
-                ),
-              ),
+        if (_hasText)
+          IconButton(icon: const Icon(Icons.send_rounded), onPressed: _send, color: theme.colorScheme.primary)
+        else
+          GestureDetector(
+            onLongPressStart: (_) => _startRecording(),
+            onLongPressMoveUpdate: (details) {
+              final dx = details.offsetFromOrigin.dx;
+              final shouldCancel = dx < -80;
+              if (shouldCancel != _cancelling) setState(() => _cancelling = shouldCancel);
+            },
+            onLongPressEnd: (_) => _finishRecording(cancel: false),
+            onLongPressCancel: () => _finishRecording(cancel: true),
+            child: Padding(
+              padding: const EdgeInsets.all(10),
+              child: Icon(Icons.mic_none_rounded, color: theme.colorScheme.primary),
+            ),
+          ),
       ],
     );
   }

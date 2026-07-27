@@ -62,14 +62,7 @@ class Profile {
     return (parts[0][0] + parts[1][0]).toUpperCase();
   }
 
-  Profile copyWith({
-    String? username,
-    String? fullName,
-    String? avatarPath,
-    String? bio,
-    String? status,
-    DateTime? lastSeenAt,
-  }) {
+  Profile copyWith({String? username, String? fullName, String? avatarPath, String? bio, String? status, DateTime? lastSeenAt}) {
     return Profile(
       id: id,
       username: username ?? this.username,

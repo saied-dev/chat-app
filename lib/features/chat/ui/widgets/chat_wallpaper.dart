@@ -1,7 +1,6 @@
 import 'package:chat_app/core/theme/app_colors.dart';
 import 'package:flutter/material.dart';
 
-
 class ChatWallpaper extends StatelessWidget {
   const ChatWallpaper({required this.child, super.key});
 

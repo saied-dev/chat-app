@@ -17,7 +17,9 @@ const _avatarPalette = [
 
 class UserAvatar extends StatelessWidget {
   const UserAvatar({
-    required this.avatarPath, required this.initials, super.key,
+    required this.avatarPath,
+    required this.initials,
+    super.key,
     this.radius = 22,
     this.showOnlineDot = false,
     this.isOnline = false,

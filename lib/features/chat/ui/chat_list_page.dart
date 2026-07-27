@@ -5,7 +5,7 @@ import 'package:chat_app/features/chat/cubit/room_cubit.dart';
 import 'package:chat_app/features/chat/models/room.dart';
 import 'package:chat_app/features/chat/ui/chat_page.dart';
 import 'package:chat_app/features/chat/ui/new_chat_page.dart';
-import 'package:chat_app/features/chat/widgets/chat_list_tile.dart';
+import 'package:chat_app/features/chat/ui/widgets/chat_list_tile.dart';
 import 'package:chat_app/features/profile/cubit/profile_cubit.dart';
 import 'package:chat_app/features/profile/ui/settings_page.dart';
 import 'package:flutter/material.dart';
@@ -14,15 +14,6 @@ import 'package:flutter_slidable/flutter_slidable.dart';
 
 class ChatListPage extends StatefulWidget {
   const ChatListPage({super.key});
-
-  static Route<void> route() {
-    return MaterialPageRoute(
-      builder: (_) => MultiBlocProvider(
-        providers: [ BlocProvider(create: (_) => RoomCubit())],
-        child: const ChatListPage(),
-      ),
-    );
-  }
 
   @override
   State<ChatListPage> createState() => _ChatListPageState();
@@ -35,9 +26,7 @@ class _ChatListPageState extends State<ChatListPage> {
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      context.read<RoomCubit>().initializeRooms(context);
-    });
+
     _searchController.addListener(() => setState(() => _query = _searchController.text.trim().toLowerCase()));
   }
 
@@ -142,120 +131,123 @@ class _ChatListPageState extends State<ChatListPage> {
           ),
         ),
         title: const Text('Chats'),
-        actions: [IconButton(icon:  const Icon(Icons.mode_edit_rounded), tooltip: 'New chat', onPressed: _openNewChat)],
+        actions: [IconButton(icon: const Icon(Icons.mode_edit_rounded), tooltip: 'New chat', onPressed: _openNewChat)],
       ),
-      body: BlocBuilder<RoomCubit, RoomState>(
-        builder: (context, state) {
-          if (state is RoomsError) {
-            return Center(child: Text(state.message));
-          }
-          if (state is! RoomsLoaded) {
-            return const Center(child: CircularProgressIndicator());
-          }
+      body: BlocProvider<RoomCubit>(
+        create: (context) => RoomCubit(profilesCubit: context.read<ProfilesCubit>())..initializeRooms(),
+        child: BlocBuilder<RoomCubit, RoomState>(
+          builder: (context, state) {
+            if (state is RoomsError) {
+              return Center(child: Text(state.message));
+            }
+            if (state is! RoomsLoaded) {
+              return const Center(child: CircularProgressIndicator());
+            }
 
-          final profilesCubit = context.watch<ProfilesCubit>();
-          final filteredRooms = _query.isEmpty
-              ? state.rooms
-              : state.rooms.where((room) {
-                  final profile = profilesCubit.byId(room.otherUserId);
-                  final name = (profile?.displayName ?? '').toLowerCase();
-                  final username = (profile?.username ?? '').toLowerCase();
-                  return name.contains(_query) || username.contains(_query);
-                }).toList();
+            final profilesCubit = context.watch<ProfilesCubit>();
+            final filteredRooms = _query.isEmpty
+                ? state.rooms
+                : state.rooms.where((room) {
+                    final profile = profilesCubit.byId(room.otherUserId);
+                    final name = (profile?.displayName ?? '').toLowerCase();
+                    final username = (profile?.username ?? '').toLowerCase();
+                    return name.contains(_query) || username.contains(_query);
+                  }).toList();
 
-          return Column(
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(12, 4, 12, 6),
-                child: TextField(
-                  controller: _searchController,
-                  decoration: const InputDecoration(
-                    hintText: 'Search for messages or users',
-                    prefixIcon: Icon(Icons.search_rounded, size: 20),
-                    isDense: true,
+            return Column(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 4, 12, 6),
+                  child: TextField(
+                    controller: _searchController,
+                    decoration: const InputDecoration(
+                      hintText: 'Search for messages or users',
+                      prefixIcon: Icon(Icons.search_rounded, size: 20),
+                      isDense: true,
+                    ),
                   ),
                 ),
-              ),
-              if (_query.isEmpty && state.newUsers.isNotEmpty)
-                _NewChatsStrip(
-                  profiles: state.newUsers,
-                  onTap: (profile) async {
-                    final roomId = await context.read<RoomCubit>().createRoom(profile.id);
-                    if (context.mounted) Navigator.of(context).push(ChatPage.route(roomId: roomId));
-                  },
-                ),
-              if (_query.isEmpty && state.archivedRooms.isNotEmpty)
-                ListTile(
-                  leading: const CircleAvatar(
-                    backgroundColor: Colors.blueGrey,
-                    child: Icon(Icons.archive_rounded, color: Colors.white, size: 18),
+                if (_query.isEmpty && state.newUsers.isNotEmpty)
+                  _NewChatsStrip(
+                    profiles: state.newUsers,
+                    onTap: (profile) async {
+                      final roomId = await context.read<RoomCubit>().createRoom(profile.id);
+                      if (context.mounted) Navigator.of(context).push(ChatPage.route(roomId: roomId));
+                    },
                   ),
-                  title: const Text('Archived Chats'),
-                  trailing: Text('${state.archivedRooms.length}'),
-                  onTap: () => Navigator.of(context).push(_ArchivedChatsPage.route()),
+                if (_query.isEmpty && state.archivedRooms.isNotEmpty)
+                  ListTile(
+                    leading: const CircleAvatar(
+                      backgroundColor: Colors.blueGrey,
+                      child: Icon(Icons.archive_rounded, color: Colors.white, size: 18),
+                    ),
+                    title: const Text('Archived Chats'),
+                    trailing: Text('${state.archivedRooms.length}'),
+                    onTap: () => Navigator.of(context).push(_ArchivedChatsPage.route()),
+                  ),
+                Expanded(
+                  child: filteredRooms.isEmpty
+                      ? _EmptyState(hasQuery: _query.isNotEmpty)
+                      : ListView.separated(
+                          itemCount: filteredRooms.length,
+                          separatorBuilder: (_, _) => const Divider(height: 1, indent: 78),
+                          itemBuilder: (context, index) {
+                            final room = filteredRooms[index];
+                            final profile = profilesCubit.byId(room.otherUserId);
+                            return Slidable(
+                              key: ValueKey(room.id),
+                              startActionPane: ActionPane(
+                                motion: const DrawerMotion(),
+                                extentRatio: 0.24,
+                                children: [
+                                  SlidableAction(
+                                    onPressed: (_) => context.read<RoomCubit>().setPinned(room.id, !room.isPinned),
+                                    backgroundColor: Theme.of(context).colorScheme.primary,
+                                    foregroundColor: Colors.white,
+                                    icon: room.isPinned ? Icons.push_pin_rounded : Icons.push_pin_outlined,
+                                    label: room.isPinned ? 'Unpin' : 'Pin',
+                                  ),
+                                ],
+                              ),
+                              endActionPane: ActionPane(
+                                motion: const DrawerMotion(),
+                                extentRatio: 0.66,
+                                children: [
+                                  SlidableAction(
+                                    onPressed: (_) => context.read<RoomCubit>().setMuted(room.id, !room.isMuted),
+                                    backgroundColor: AppColors.warning,
+                                    foregroundColor: Colors.white,
+                                    icon: room.isMuted ? Icons.notifications_active_rounded : Icons.notifications_off_rounded,
+                                    label: room.isMuted ? 'Unmute' : 'Mute',
+                                  ),
+                                  SlidableAction(
+                                    onPressed: (_) => context.read<RoomCubit>().setArchived(room.id, true),
+                                    backgroundColor: Colors.blueGrey,
+                                    foregroundColor: Colors.white,
+                                    icon: Icons.archive_rounded,
+                                    label: 'Archive',
+                                  ),
+                                  SlidableAction(
+                                    onPressed: (_) => _confirmDelete(room),
+                                    backgroundColor: AppColors.danger,
+                                    foregroundColor: Colors.white,
+                                    icon: Icons.delete_rounded,
+                                    label: 'Delete',
+                                  ),
+                                ],
+                              ),
+                              child: GestureDetector(
+                                onLongPress: () => _showRoomMenu(room),
+                                child: ChatListTile(room: room, otherProfile: profile, onTap: () => _openChat(room)),
+                              ),
+                            );
+                          },
+                        ),
                 ),
-              Expanded(
-                child: filteredRooms.isEmpty
-                    ? _EmptyState(hasQuery: _query.isNotEmpty)
-                    : ListView.separated(
-                        itemCount: filteredRooms.length,
-                        separatorBuilder: (_, _) => const Divider(height: 1, indent: 78),
-                        itemBuilder: (context, index) {
-                          final room = filteredRooms[index];
-                          final profile = profilesCubit.byId(room.otherUserId);
-                          return Slidable(
-                            key: ValueKey(room.id),
-                            startActionPane: ActionPane(
-                              motion: const DrawerMotion(),
-                              extentRatio: 0.24,
-                              children: [
-                                SlidableAction(
-                                  onPressed: (_) => context.read<RoomCubit>().setPinned(room.id, !room.isPinned),
-                                  backgroundColor: Theme.of(context).colorScheme.primary,
-                                  foregroundColor: Colors.white,
-                                  icon: room.isPinned ? Icons.push_pin_rounded : Icons.push_pin_outlined,
-                                  label: room.isPinned ? 'Unpin' : 'Pin',
-                                ),
-                              ],
-                            ),
-                            endActionPane: ActionPane(
-                              motion: const DrawerMotion(),
-                              extentRatio: 0.66,
-                              children: [
-                                SlidableAction(
-                                  onPressed: (_) => context.read<RoomCubit>().setMuted(room.id, !room.isMuted),
-                                  backgroundColor: AppColors.warning,
-                                  foregroundColor: Colors.white,
-                                  icon: room.isMuted ? Icons.notifications_active_rounded : Icons.notifications_off_rounded,
-                                  label: room.isMuted ? 'Unmute' : 'Mute',
-                                ),
-                                SlidableAction(
-                                  onPressed: (_) => context.read<RoomCubit>().setArchived(room.id, true),
-                                  backgroundColor: Colors.blueGrey,
-                                  foregroundColor: Colors.white,
-                                  icon: Icons.archive_rounded,
-                                  label: 'Archive',
-                                ),
-                                SlidableAction(
-                                  onPressed: (_) => _confirmDelete(room),
-                                  backgroundColor: AppColors.danger,
-                                  foregroundColor: Colors.white,
-                                  icon: Icons.delete_rounded,
-                                  label: 'Delete',
-                                ),
-                              ],
-                            ),
-                            child: GestureDetector(
-                              onLongPress: () => _showRoomMenu(room),
-                              child: ChatListTile(room: room, otherProfile: profile, onTap: () => _openChat(room)),
-                            ),
-                          );
-                        },
-                      ),
-              ),
-            ],
-          );
-        },
+              ],
+            );
+          },
+        ),
       ),
     );
   }

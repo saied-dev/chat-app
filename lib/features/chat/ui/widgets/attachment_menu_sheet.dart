@@ -3,13 +3,11 @@ import 'package:chat_app/features/chat/models/message_model.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
-
 class AttachResult {
   AttachResult({required this.media, required this.type});
   final PickedMedia media;
   final MessageType type;
 }
-
 
 class AttachmentMenuSheet extends StatelessWidget {
   const AttachmentMenuSheet({super.key});
@@ -63,16 +61,8 @@ class AttachmentMenuSheet extends StatelessWidget {
         return SafeArea(
           child: Wrap(
             children: [
-              ListTile(
-                leading: const Icon(Icons.photo_rounded),
-                title: const Text('Photo'),
-                onTap: () => Navigator.of(sheetContext).pop('photo'),
-              ),
-              ListTile(
-                leading: const Icon(Icons.videocam_rounded),
-                title: const Text('Video'),
-                onTap: () => Navigator.of(sheetContext).pop('video'),
-              ),
+              ListTile(leading: const Icon(Icons.photo_rounded), title: const Text('Photo'), onTap: () => Navigator.of(sheetContext).pop('photo')),
+              ListTile(leading: const Icon(Icons.videocam_rounded), title: const Text('Video'), onTap: () => Navigator.of(sheetContext).pop('video')),
             ],
           ),
         );
@@ -102,18 +92,8 @@ class AttachmentMenuSheet extends StatelessWidget {
               color: const Color(0xFFE8618C),
               onTap: () => _handle(context, () => MediaPickerService.instance.pickImage(source: ImageSource.camera), MessageType.image),
             ),
-            _Tile(
-              icon: Icons.collections_rounded,
-              label: 'Photo/Video',
-              color: const Color(0xFF8B6BE0),
-              onTap: () => _showPhotoVideoChoice(context),
-            ),
-            _Tile(
-              icon: Icons.insert_drive_file_rounded,
-              label: 'Document',
-              color: const Color(0xFF5AA7E8),
-              onTap: () => _handleDocument(context),
-            ),
+            _Tile(icon: Icons.collections_rounded, label: 'Photo/Video', color: const Color(0xFF8B6BE0), onTap: () => _showPhotoVideoChoice(context)),
+            _Tile(icon: Icons.insert_drive_file_rounded, label: 'Document', color: const Color(0xFF5AA7E8), onTap: () => _handleDocument(context)),
           ],
         ),
       ),

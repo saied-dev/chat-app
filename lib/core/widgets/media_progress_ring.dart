@@ -1,16 +1,12 @@
 import 'package:flutter/material.dart';
 
-enum MediaTransferPhase {
-  notDownloaded,
-
-  transferring,
-
-  ready,
-}
+enum MediaTransferPhase { notDownloaded, transferring, ready }
 
 class MediaProgressRing extends StatelessWidget {
   const MediaProgressRing({
-    required this.phase, required this.progress, super.key,
+    required this.phase,
+    required this.progress,
+    super.key,
     this.onTap,
     this.size = 46,
     this.doneIcon,

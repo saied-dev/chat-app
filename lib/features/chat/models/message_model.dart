@@ -1,4 +1,3 @@
-
 enum MessageType {
   text,
   image,
@@ -8,13 +7,9 @@ enum MessageType {
   file;
 
   static MessageType fromString(String value) {
-    return MessageType.values.firstWhere(
-      (e) => e.name == value,
-      orElse: () => MessageType.text,
-    );
+    return MessageType.values.firstWhere((e) => e.name == value, orElse: () => MessageType.text);
   }
 }
-
 
 enum MessageSendStatus { sent, uploading, failed }
 
@@ -59,7 +54,6 @@ class Message {
       sendStatus = MessageSendStatus.sent,
       localFilePath = null,
       localThumbnailPath = null;
-
 
   final String id;
 

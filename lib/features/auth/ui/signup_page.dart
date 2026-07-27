@@ -37,7 +37,7 @@ class _SignUpPageState extends State<SignUpPage> {
       if (data.session != null && !_haveNavigated && mounted) {
         _haveNavigated = true;
         PresenceService.instance.goOnline();
-        Navigator.of(context).pushAndRemoveUntil(ChatListPage.route(), (_) => false);
+        Navigator.of(context).pushAndRemoveUntil(MaterialPageRoute(builder: (context) => ChatListPage()), (_) => false);
       }
     });
   }
@@ -65,7 +65,7 @@ class _SignUpPageState extends State<SignUpPage> {
       if (response.session != null && !_haveNavigated && mounted) {
         _haveNavigated = true;
         PresenceService.instance.goOnline();
-        await Navigator.of(context).pushAndRemoveUntil(ChatListPage.route(), (_) => false);
+        Navigator.of(context).pushAndRemoveUntil(MaterialPageRoute(builder: (context) => ChatListPage()), (_) => false);
         return;
       }
       if (mounted) {
@@ -152,17 +152,14 @@ class _SignUpPageState extends State<SignUpPage> {
                     ElevatedButton(
                       onPressed: _isLoading ? null : _signUp,
                       child: _isLoading
-                          ? const SizedBox(
-                              width: 22,
-                              height: 22,
-                              child: CircularProgressIndicator(strokeWidth: 2.4, color: Colors.white),
-                            )
+                          ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.4, color: Colors.white))
                           : const Text('Sign Up'),
                     ),
                     const SizedBox(height: 12),
                     TextButton(
                       onPressed: () async {
-                        await Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (context) => const LoginPage()));},
+                        await Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (context) => const LoginPage()));
+                      },
                       child: const Text('I already have an account'),
                     ),
                   ],

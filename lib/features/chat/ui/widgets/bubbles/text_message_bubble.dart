@@ -1,8 +1,7 @@
 import 'package:chat_app/core/theme/app_colors.dart';
 import 'package:chat_app/features/chat/models/message_model.dart';
-import 'package:chat_app/features/chat/widgets/message_meta_row.dart';
+import 'package:chat_app/features/chat/ui/widgets/message_meta_row.dart';
 import 'package:flutter/material.dart';
-
 
 import 'chat_bubble_container.dart';
 

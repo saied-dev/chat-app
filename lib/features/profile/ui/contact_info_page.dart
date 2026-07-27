@@ -15,7 +15,9 @@ class ContactInfoPage extends StatelessWidget {
   final String? roomId;
 
   static Route<void> route({required Profile profile, String? roomId}) {
-    return MaterialPageRoute(builder: (_) => ContactInfoPage(profile: profile, roomId: roomId));
+    return MaterialPageRoute(
+      builder: (_) => ContactInfoPage(profile: profile, roomId: roomId),
+    );
   }
 
   @override
@@ -43,11 +45,7 @@ class ContactInfoPage extends StatelessWidget {
           const SizedBox(height: 20),
           _InfoCard(
             children: [
-              ListTile(
-                leading: const Icon(Icons.alternate_email_rounded),
-                title: Text('@${profile.username}'),
-                subtitle: const Text('Username'),
-              ),
+              ListTile(leading: const Icon(Icons.alternate_email_rounded), title: Text('@${profile.username}'), subtitle: const Text('Username')),
               if (profile.bio.trim().isNotEmpty)
                 ListTile(leading: const Icon(Icons.info_outline_rounded), title: Text(profile.bio), subtitle: const Text('Bio')),
             ],
@@ -110,9 +108,7 @@ class _SharedPhotosSectionState extends State<_SharedPhotosSection> {
           .eq('message_type', 'image')
           .order('created_at', ascending: false)
           .limit(30);
-      _photos = (data as List)
-          .map((row) => Message.fromMap(map: row as Map<String, dynamic>, myUserId: myUserId))
-          .toList();
+      _photos = (data as List).map((row) => Message.fromMap(map: row as Map<String, dynamic>, myUserId: myUserId)).toList();
     } catch (_) {
       _photos = [];
     } finally {
@@ -187,9 +183,7 @@ class _PhotoTileState extends State<_PhotoTile> {
       borderRadius: BorderRadius.circular(6),
       child: GestureDetector(
         onTap: file == null ? null : () => Navigator.of(context).push(MediaViewerPage.route(imageFile: file, heroTag: widget.message.id)),
-        child: file != null
-            ? Image.file(file, fit: BoxFit.cover)
-            : Container(color: Theme.of(context).colorScheme.surfaceContainerHighest),
+        child: file != null ? Image.file(file, fit: BoxFit.cover) : Container(color: Theme.of(context).colorScheme.surfaceContainerHighest),
       ),
     );
   }

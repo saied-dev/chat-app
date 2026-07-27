@@ -38,20 +38,17 @@ class _LoginPageState extends State<LoginPage> {
     FocusScope.of(context).unfocus();
     setState(() => _isLoading = true);
     try {
-      await supabase.auth.signInWithPassword(
-        email: _emailController.text.trim(),
-        password: _passwordController.text,
-      );
+      await supabase.auth.signInWithPassword(email: _emailController.text.trim(), password: _passwordController.text);
       PresenceService.instance.goOnline();
       if (mounted) {
-        Navigator.of(context).pushAndRemoveUntil(ChatListPage.route(), (_) => false);
+        Navigator.of(context).pushAndRemoveUntil(MaterialPageRoute(builder: (context) => ChatListPage()), (_) => false);
       }
     } on AuthException catch (error) {
-      dev.log(name: 'LoginPage._signIn',  'singing in failed: $error');
+      dev.log(name: 'LoginPage._signIn', 'singing in failed: $error');
 
       if (mounted) context.showErrorSnackBar(message: error.message);
     } catch (e) {
-      dev.log(name: 'LoginPage._signIn',  'singing in failed: $e');
+      dev.log(name: 'LoginPage._signIn', 'singing in failed: $e');
 
       if (mounted) context.showErrorSnackBar(message: unexpectedErrorMessage);
     } finally {
@@ -120,11 +117,7 @@ class _LoginPageState extends State<LoginPage> {
                     ElevatedButton(
                       onPressed: _isLoading ? null : _signIn,
                       child: _isLoading
-                          ? const SizedBox(
-                              width: 22,
-                              height: 22,
-                              child: CircularProgressIndicator(strokeWidth: 2.4, color: Colors.white),
-                            )
+                          ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.4, color: Colors.white))
                           : const Text('Log In'),
                     ),
                     const SizedBox(height: 20),
@@ -132,10 +125,7 @@ class _LoginPageState extends State<LoginPage> {
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                         Text("Don't have an account?", style: theme.textTheme.bodyMedium),
-                        TextButton(
-                          onPressed: () => Navigator.of(context).push(SignUpPage.route()),
-                          child: const Text('Sign up'),
-                        ),
+                        TextButton(onPressed: () => Navigator.of(context).push(SignUpPage.route()), child: const Text('Sign up')),
                       ],
                     ),
                   ],
@@ -158,11 +148,7 @@ class _Logo extends StatelessWidget {
         width: 84,
         height: 84,
         decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [color, color.withValues(alpha: 0.7)],
-          ),
+          gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [color, color.withValues(alpha: 0.7)]),
           borderRadius: BorderRadius.circular(24),
         ),
         child: const Icon(Icons.chat_bubble_rounded, color: Colors.white, size: 40),
