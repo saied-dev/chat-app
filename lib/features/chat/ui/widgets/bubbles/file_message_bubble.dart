@@ -12,12 +12,13 @@ import 'package:open_filex/open_filex.dart';
 import 'chat_bubble_container.dart';
 
 class FileMessageBubble extends StatefulWidget {
-  const FileMessageBubble({required this.message, required this.isRead, super.key, this.onRetry, this.uploadProgress});
+  const FileMessageBubble({required this.message, required this.isRead, super.key, this.onRetry, this.uploadProgress, this.onCancel});
 
   final Message message;
   final bool isRead;
   final VoidCallback? onRetry;
   final double? uploadProgress;
+  final VoidCallback? onCancel;
 
   @override
   State<FileMessageBubble> createState() => _FileMessageBubbleState();
@@ -27,6 +28,7 @@ class _FileMessageBubbleState extends State<FileMessageBubble> {
   MediaFetchController? _controller;
 
   bool get _hasLocalOriginal => widget.message.localFilePath != null;
+
   String get _fileName => widget.message.fileName ?? 'File';
 
   @override
@@ -130,10 +132,17 @@ class _FileMessageBubbleState extends State<FileMessageBubble> {
                                   color: accent,
                                   backgroundColor: accent.withValues(alpha: 0.16),
                                 ),
-                              Icon(
-                                phase == MediaTransferPhase.notDownloaded ? Icons.arrow_downward_rounded : Icons.close_rounded,
-                                color: accent,
-                                size: 18,
+                              InkWell(
+                                onTap: () {
+                                  if (phase != MediaTransferPhase.notDownloaded) {
+                                    widget.onCancel?.call();
+                                  }
+                                },
+                                child: Icon(
+                                  phase == MediaTransferPhase.notDownloaded ? Icons.arrow_downward_rounded : Icons.close_rounded,
+                                  color: accent,
+                                  size: 18,
+                                ),
                               ),
                             ],
                           ),

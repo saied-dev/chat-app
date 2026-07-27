@@ -14,12 +14,13 @@ import 'package:just_audio/just_audio.dart';
 import 'chat_bubble_container.dart';
 
 class VoiceMessageBubble extends StatefulWidget {
-  const VoiceMessageBubble({required this.message, required this.isRead, super.key, this.onRetry, this.uploadProgress});
+  const VoiceMessageBubble({required this.message, required this.isRead, super.key, this.onRetry, this.uploadProgress, this.onCancel});
 
   final Message message;
   final bool isRead;
   final VoidCallback? onRetry;
   final double? uploadProgress;
+  final VoidCallback? onCancel;
 
   @override
   State<VoiceMessageBubble> createState() => _VoiceMessageBubbleState();
@@ -141,7 +142,7 @@ class _VoiceMessageBubbleState extends State<VoiceMessageBubble> {
                 GestureDetector(
                   onTap: phase == MediaTransferPhase.ready
                       ? _togglePlay
-                      : (phase == MediaTransferPhase.notDownloaded ? () => _controller?.start() : null),
+                      : (phase == MediaTransferPhase.notDownloaded ? () => _controller?.start() : widget.onCancel?.call),
                   child: phase == MediaTransferPhase.ready
                       ? CircleAvatar(
                           radius: 18,

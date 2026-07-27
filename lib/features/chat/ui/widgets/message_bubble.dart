@@ -21,6 +21,7 @@ class MessageBubble extends StatelessWidget {
     super.key,
     this.otherAvatarPath,
     this.uploadProgress,
+    this.cancel,
   });
 
   final Message message;
@@ -31,20 +32,21 @@ class MessageBubble extends StatelessWidget {
   final double? uploadProgress;
   final VoidCallback onRetry;
   final VoidCallback onDelete;
+  final VoidCallback? cancel;
 
   Widget _content() {
     switch (message.type) {
       case MessageType.text:
         return TextMessageBubble(message: message, isRead: isRead, onRetry: onRetry);
       case MessageType.image:
-        return ImageMessageBubble(message: message, isRead: isRead, onRetry: onRetry, uploadProgress: uploadProgress);
+        return ImageMessageBubble(message: message, isRead: isRead, onRetry: onRetry, uploadProgress: uploadProgress, onCancel: cancel);
       case MessageType.video:
-        return VideoMessageBubble(message: message, isRead: isRead, onRetry: onRetry, uploadProgress: uploadProgress);
+        return VideoMessageBubble(message: message, isRead: isRead, onRetry: onRetry, uploadProgress: uploadProgress, onCancel: cancel);
       case MessageType.voice:
-        return VoiceMessageBubble(message: message, isRead: isRead, onRetry: onRetry, uploadProgress: uploadProgress);
+        return VoiceMessageBubble(message: message, isRead: isRead, onRetry: onRetry, uploadProgress: uploadProgress, onCancel: cancel);
       case MessageType.audio:
       case MessageType.file:
-        return FileMessageBubble(message: message, isRead: isRead, onRetry: onRetry, uploadProgress: uploadProgress);
+        return FileMessageBubble(message: message, isRead: isRead, onRetry: onRetry, uploadProgress: uploadProgress, onCancel: cancel);
     }
   }
 

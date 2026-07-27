@@ -171,6 +171,7 @@ class _ChatView extends StatelessWidget {
                       final message = entry.message;
                       final isRead = message.isMine && state.otherLastReadAt != null && !state.otherLastReadAt!.isBefore(message.createdAt);
                       return MessageBubble(
+                        key: ValueKey('messageKey${message.id}'),
                         message: message,
                         isRead: isRead,
                         showAvatar: entry.showAvatar,
@@ -179,6 +180,7 @@ class _ChatView extends StatelessWidget {
                         uploadProgress: state.uploadProgress[message.id],
                         onRetry: () => context.read<ChatCubit>().retrySend(message.id),
                         onDelete: () => context.read<ChatCubit>().deleteMessage(message),
+                        cancel: () => context.read<ChatCubit>().discardFailedMessage(message.id),
                       );
                     },
                   );

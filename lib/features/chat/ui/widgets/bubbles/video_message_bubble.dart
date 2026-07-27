@@ -14,12 +14,14 @@ import 'chat_bubble_container.dart';
 const double _kMaxBubbleWidth = 260;
 
 class VideoMessageBubble extends StatefulWidget {
-  const VideoMessageBubble({required this.message, required this.isRead, super.key, this.onRetry, this.uploadProgress});
+
+  const VideoMessageBubble({required this.message, required this.isRead, super.key, this.onRetry,this.onCancel, this.uploadProgress});
 
   final Message message;
   final bool isRead;
   final VoidCallback? onRetry;
   final double? uploadProgress;
+  final VoidCallback? onCancel;
 
   @override
   State<VideoMessageBubble> createState() => _VideoMessageBubbleState();

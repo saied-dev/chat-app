@@ -13,12 +13,13 @@ import 'chat_bubble_container.dart';
 const double _kMaxBubbleWidth = 260;
 
 class ImageMessageBubble extends StatefulWidget {
-  const ImageMessageBubble({required this.message, required this.isRead, super.key, this.onRetry, this.uploadProgress});
+  const ImageMessageBubble({required this.message, required this.isRead, super.key, this.onRetry, this.uploadProgress, this.onCancel});
 
   final Message message;
   final bool isRead;
   final VoidCallback? onRetry;
   final double? uploadProgress;
+  final VoidCallback? onCancel;
 
   @override
   State<ImageMessageBubble> createState() => _ImageMessageBubbleState();
@@ -115,7 +116,7 @@ class _ImageMessageBubbleState extends State<ImageMessageBubble> {
                   MediaProgressRing(
                     phase: phase,
                     progress: progress,
-                    onTap: phase == MediaTransferPhase.notDownloaded ? () => _controller?.start() : null,
+                    onTap: phase == MediaTransferPhase.notDownloaded ? () => _controller?.start() : widget.onCancel?.call,
                   ),
                 if (!hasCaption)
                   Positioned(
