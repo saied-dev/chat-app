@@ -83,18 +83,23 @@ class SettingsPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final me = context.watch<ProfilesCubit>().me;
-
     return Scaffold(
       appBar: AppBar(title: const Text('Settings')),
       body: ListView(
         children: [
-          ListTile(
-            leading: UserAvatar(avatarPath: me?.avatarPath, initials: me?.initials ?? '?', radius: 26),
-            title: Text(me?.displayName ?? '', style: const TextStyle(fontWeight: FontWeight.w600)),
-            subtitle: Text('@${me?.username ?? ''}'),
-            trailing: const Icon(Icons.chevron_right_rounded),
-            onTap: () => Navigator.of(context).push(EditProfilePage.route()),
+          BlocBuilder<ProfilesCubit, ProfilesState>(
+            builder: (context, state) {
+              if (state is ProfilesLoaded) {
+                return ListTile(
+                  leading: UserAvatar(avatarPath: state.myProfile.avatarPath, initials: state.myProfile.initials, radius: 26),
+                  title: Text(state.myProfile.displayName, style: const TextStyle(fontWeight: FontWeight.w600)),
+                  subtitle: Text('@${state.myProfile.username}'),
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                  onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (context) => EditProfilePage())),
+                );
+              }
+              return Container();
+            },
           ),
           const Divider(),
           const _SectionHeader('Appearance'),
@@ -130,6 +135,7 @@ class SettingsPage extends StatelessWidget {
 
 class _SectionHeader extends StatelessWidget {
   const _SectionHeader(this.text);
+
   final String text;
 
   @override

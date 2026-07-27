@@ -119,7 +119,7 @@ class _ChatListPageState extends State<ChatListPage> {
 
   @override
   Widget build(BuildContext context) {
-    final me = context.watch<ProfilesCubit>().me;
+    final myProfile = context.watch<ProfilesCubit>().myProfile;
 
     return Scaffold(
       appBar: AppBar(
@@ -127,7 +127,7 @@ class _ChatListPageState extends State<ChatListPage> {
           padding: const EdgeInsets.all(8),
           child: GestureDetector(
             onTap: () => Navigator.of(context).push(SettingsPage.route()),
-            child: UserAvatar(avatarPath: me?.avatarPath, initials: me?.initials ?? '?', radius: 17),
+            child: UserAvatar(avatarPath: myProfile?.avatarPath, initials: myProfile?.initials ?? '', radius: 17),
           ),
         ),
         title: const Text('Chats'),

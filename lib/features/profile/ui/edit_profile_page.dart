@@ -13,8 +13,6 @@ import 'package:image_picker/image_picker.dart';
 class EditProfilePage extends StatefulWidget {
   const EditProfilePage({super.key});
 
-  static Route<void> route() => MaterialPageRoute(builder: (_) => const EditProfilePage());
-
   @override
   State<EditProfilePage> createState() => _EditProfilePageState();
 }
@@ -31,10 +29,10 @@ class _EditProfilePageState extends State<EditProfilePage> {
   @override
   void initState() {
     super.initState();
-    final me = context.read<ProfilesCubit>().me;
-    _fullNameController = TextEditingController(text: me?.fullName ?? '');
-    _usernameController = TextEditingController(text: me?.username ?? '');
-    _bioController = TextEditingController(text: me?.bio ?? '');
+    final myProfile = context.read<ProfilesCubit>().myProfile;
+    _fullNameController = TextEditingController(text: myProfile?.fullName);
+    _usernameController = TextEditingController(text: myProfile?.username);
+    _bioController = TextEditingController(text: myProfile?.bio);
   }
 
   @override
@@ -46,7 +44,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
   }
 
   Future<void> _pickAvatar() async {
-    final hasAvatar = (context.read<ProfilesCubit>().me?.avatarPath ?? '').isNotEmpty;
+    final hasAvatar = (context.read<ProfilesCubit>().myProfile?.avatarPath ?? '').isNotEmpty;
     final choice = await showModalBottomSheet<String>(
       context: context,
       builder: (sheetContext) {
@@ -130,7 +128,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
 
   @override
   Widget build(BuildContext context) {
-    final me = context.watch<ProfilesCubit>().me;
+    final myProfile = context.watch<ProfilesCubit>().myProfile;
     return Scaffold(
       appBar: AppBar(
         title: const Text('Edit Profile'),
@@ -153,9 +151,9 @@ class _EditProfilePageState extends State<EditProfilePage> {
                 child: Stack(
                   alignment: Alignment.center,
                   children: [
-                    UserAvatar(avatarPath: me?.avatarPath, initials: me?.initials ?? '?', radius: 52),
+                    UserAvatar(avatarPath: myProfile?.avatarPath, initials: myProfile?.initials ?? '', radius: 52),
                     if (_isUploadingAvatar)
-                      MediaProgressRing(phase: MediaTransferPhase.transferring, progress: _avatarProgress, size: 104)
+                      MediaProgressRing(phase: MediaTransferPhase.transferring, progress: _avatarProgress, size: 50)
                     else
                       Positioned(
                         right: 0,

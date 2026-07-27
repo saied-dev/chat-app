@@ -15,12 +15,7 @@ class ProfilesCubit extends Cubit<ProfilesState> {
 
   final Map<String, Profile> _profiles = {};
   StreamSubscription<List<Map<String, dynamic>>>? _subscription;
-
-  Profile? get me {
-    final id = supabase.auth.currentUser?.id;
-    if (id == null) return null;
-    return _profiles[id];
-  }
+  Profile? myProfile;
 
   Profile? byId(String id) => _profiles[id];
 
@@ -33,8 +28,12 @@ class ProfilesCubit extends Cubit<ProfilesState> {
             for (final row in rows) {
               final profile = Profile.fromMap(row);
               _profiles[profile.id] = profile;
+              final currentProfile = _profiles[myUserId];
+              if (currentProfile != null) {
+                myProfile = currentProfile;
+                emit(ProfilesLoaded(profiles: Map.of(_profiles), myProfile: myProfile!));
+              }
             }
-            emit(ProfilesLoaded(profiles: Map.of(_profiles)));
           },
           onError: (e, _) {
             dev.log(name: 'ProfileCubit._listen', 'loading profiles failed: $e');
@@ -48,7 +47,11 @@ class ProfilesCubit extends Cubit<ProfilesState> {
       final data = await supabase.from('profiles').select().eq('id', userId).single();
       final profile = Profile.fromMap(data);
       _profiles[userId] = profile;
-      emit(ProfilesLoaded(profiles: Map.of(_profiles)));
+      final currentProfile = _profiles[myUserId];
+      if (currentProfile != null) {
+        myProfile = currentProfile;
+      }
+      emit(ProfilesLoaded(profiles: Map.of(_profiles), myProfile: myProfile!));
       return profile;
     } catch (e) {
       dev.log(name: 'ProfileCubit.getProfile', 'getting profiles failed: $e');
@@ -64,7 +67,18 @@ class ProfilesCubit extends Cubit<ProfilesState> {
     if (bio != null) updates['bio'] = bio;
     if (avatarPath != null) updates['avatar_path'] = avatarPath;
     if (updates.isEmpty) return;
-    await supabase.from('profiles').update(updates).eq('id', myUserId);
+
+    try {
+      await supabase.from('profiles').update(updates).eq('id', myUserId);
+      final updatedProfile = await supabase.from('profiles').select('*').eq('id', myUserId).single();
+      final profile = Profile.fromMap(updatedProfile);
+      _profiles[myUserId] = profile;
+      myProfile = profile;
+      emit(ProfilesLoaded(profiles: Map.of(_profiles), myProfile: myProfile!));
+    } catch (e) {
+      dev.log(name: 'ProfileCubit.updateProfile', 'updating profile error is: $e');
+    }
+    return;
   }
 
   @override
