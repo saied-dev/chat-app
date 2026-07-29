@@ -2,10 +2,12 @@ import 'dart:io';
 
 import 'package:chat_app/core/services/media_cache_manager.dart';
 import 'package:chat_app/core/services/media_fetch_controller.dart';
+import 'package:chat_app/core/services/web_downloader/web_downloader.dart' as web_downloader;
 import 'package:chat_app/core/utils/file_utils.dart';
 import 'package:chat_app/core/widgets/media_progress_ring.dart';
 import 'package:chat_app/features/chat/models/message_model.dart';
 import 'package:chat_app/features/chat/ui/widgets/message_meta_row.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:open_filex/open_filex.dart';
 
@@ -55,6 +57,7 @@ class _FileMessageBubbleState extends State<FileMessageBubble> {
   }
 
   File? get _file {
+    if (kIsWeb) return null;
     if (_hasLocalOriginal) return File(widget.message.localFilePath!);
     return _controller?.file;
   }
@@ -62,6 +65,13 @@ class _FileMessageBubbleState extends State<FileMessageBubble> {
   Future<void> _onTapLeading(MediaTransferPhase phase) async {
     if (phase == MediaTransferPhase.notDownloaded) {
       await _controller?.start();
+      if (!kIsWeb) return;
+    }
+    if (kIsWeb) {
+      final controller = _controller;
+      if (controller == null) return;
+      final bytes = await controller.downloadBytes();
+      web_downloader.saveBytesAsFile(bytes, _fileName);
       return;
     }
     if (phase == MediaTransferPhase.ready) {

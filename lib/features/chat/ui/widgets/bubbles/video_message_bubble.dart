@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:chat_app/core/services/media_cache_manager.dart';
 import 'package:chat_app/core/services/media_fetch_controller.dart';
 import 'package:chat_app/core/utils/file_utils.dart';
@@ -7,6 +8,7 @@ import 'package:chat_app/core/widgets/media_progress_ring.dart';
 import 'package:chat_app/features/chat/models/message_model.dart';
 import 'package:chat_app/features/chat/ui/media_viewer_page.dart';
 import 'package:chat_app/features/chat/ui/widgets/message_meta_row.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 
 import 'chat_bubble_container.dart';
@@ -70,20 +72,36 @@ class _VideoMessageBubbleState extends State<VideoMessageBubble> {
   }
 
   File? get _posterFile {
+    if (kIsWeb) return null;
     if (_hasLocalOriginal && widget.message.localThumbnailPath != null) {
       return File(widget.message.localThumbnailPath!);
     }
     return _thumbController?.file;
   }
 
+  String? get _posterUrl => kIsWeb ? _thumbController?.url : null;
+
   File? get _videoFile {
+    if (kIsWeb) return null;
     if (_hasLocalOriginal) return File(widget.message.localFilePath!);
     return _videoController?.file;
   }
 
+  String? get _videoUrl => kIsWeb ? _videoController?.url : null;
+
   void _onTap() {
     final message = widget.message;
     if (_hasLocalOriginal && message.sendStatus == MessageSendStatus.uploading) return;
+
+    if (kIsWeb) {
+      final url = _videoUrl;
+      if (url != null) {
+        Navigator.of(context).push(MediaViewerPage.route(videoUrl: url, heroTag: message.id));
+        return;
+      }
+      _videoController?.start();
+      return;
+    }
 
     final ready = _videoFile;
     if (ready != null) {
@@ -97,6 +115,7 @@ class _VideoMessageBubbleState extends State<VideoMessageBubble> {
   Widget build(BuildContext context) {
     final message = widget.message;
     final poster = _posterFile;
+    final posterUrl = _posterUrl;
     final hasCaption = message.content != null && message.content!.trim().isNotEmpty;
 
     MediaTransferPhase phase;
@@ -141,7 +160,12 @@ class _VideoMessageBubbleState extends State<VideoMessageBubble> {
                     alignment: Alignment.center,
                     fit: StackFit.expand,
                     children: [
-                      if (poster != null) Image.file(poster, fit: BoxFit.cover) else Container(color: Colors.black87),
+                      if (poster != null)
+                        Image.file(poster, fit: BoxFit.cover)
+                      else if (posterUrl != null)
+                        CachedNetworkImage(imageUrl: posterUrl, fit: BoxFit.cover)
+                      else
+                        Container(color: Colors.black87),
                       MediaProgressRing(phase: phase, progress: progress, size: 52, doneIcon: doneIcon),
                       if (message.durationSeconds != null)
                         Positioned(

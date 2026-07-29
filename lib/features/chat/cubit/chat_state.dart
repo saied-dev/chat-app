@@ -2,6 +2,16 @@ part of 'chat_cubit.dart';
 
 enum ChatStatus { initial, empty, loaded, error }
 
+/// Single consolidated state for the whole chat screen.
+///
+/// This intentionally isn't split into separate subclasses (ChatInitial /
+/// ChatLoaded / ChatEmpty / ChatError) any more. The screen has two mostly
+/// orthogonal concerns — the message list, and the in-progress voice
+/// recording — and if those lived in separate state subtypes, updating one
+/// (e.g. a recording tick every 200ms) would force us to reconstruct
+/// whichever subtype was "current" and re-thread its fields through by
+/// hand. A single class with `copyWith` lets each concern update
+/// independently without disturbing the other.
 @immutable
 class ChatState {
   const ChatState({
@@ -16,6 +26,7 @@ class ChatState {
     this.recordingError,
   });
 
+  // --- Message list ---
   final ChatStatus status;
   final List<Message> messages;
 

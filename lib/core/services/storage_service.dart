@@ -18,7 +18,6 @@ class StorageService {
   static final StorageService instance = StorageService._();
 
   final Map<String, _SignedUrlEntry> _signedUrlCache = {};
-
   Future<String> uploadChatMedia({
     required String roomId,
     required String messageId,

@@ -1,10 +1,12 @@
 import 'dart:io';
 
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:chat_app/core/services/media_cache_manager.dart';
 import 'package:chat_app/core/services/media_fetch_controller.dart';
 import 'package:chat_app/core/widgets/media_progress_ring.dart';
 import 'package:chat_app/features/chat/models/message_model.dart';
 import 'package:chat_app/features/chat/ui/media_viewer_page.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 
 import '../message_meta_row.dart';
@@ -28,9 +30,6 @@ class ImageMessageBubble extends StatefulWidget {
 class _ImageMessageBubbleState extends State<ImageMessageBubble> {
   MediaFetchController? _controller;
 
-  /// True when this device already has the original file (either it's
-  /// still sending, or it was sent from this device earlier). In both
-  /// cases there is no need to ever download it.
   bool get _hasLocalOriginal => widget.message.localFilePath != null;
 
   @override
@@ -59,19 +58,28 @@ class _ImageMessageBubbleState extends State<ImageMessageBubble> {
   double get _aspectRatio => widget.message.aspectRatio ?? (4 / 3);
 
   File? get _displayFile {
+    if (kIsWeb) return null;
     if (_hasLocalOriginal) return File(widget.message.localFilePath!);
     return _controller?.file;
   }
+
+  String? get _displayUrl => kIsWeb ? _controller?.url : null;
 
   @override
   Widget build(BuildContext context) {
     final message = widget.message;
     final file = _displayFile;
+    final url = _displayUrl;
+    final hasMedia = file != null || url != null;
     final hasCaption = message.content != null && message.content!.trim().isNotEmpty;
 
     final Widget imageArea = AspectRatio(
       aspectRatio: _aspectRatio.clamp(0.6, 1.8),
-      child: file != null ? Image.file(file, fit: BoxFit.cover, width: double.infinity, height: double.infinity) : Container(color: Colors.black12),
+      child: file != null
+          ? Image.file(file, fit: BoxFit.cover, width: double.infinity, height: double.infinity)
+          : url != null
+          ? CachedNetworkImage(imageUrl: url, fit: BoxFit.cover, width: double.infinity, height: double.infinity)
+          : Container(color: Colors.black12),
     );
 
     MediaTransferPhase phase;
@@ -109,7 +117,9 @@ class _ImageMessageBubbleState extends State<ImageMessageBubble> {
               fit: StackFit.passthrough,
               children: [
                 GestureDetector(
-                  onTap: file != null ? () => Navigator.of(context).push(MediaViewerPage.route(imageFile: file, heroTag: message.id)) : null,
+                  onTap: hasMedia
+                      ? () => Navigator.of(context).push(MediaViewerPage.route(imageFile: file, imageUrl: url, heroTag: message.id))
+                      : null,
                   child: Hero(tag: message.id, child: imageArea),
                 ),
                 if (phase != MediaTransferPhase.ready)

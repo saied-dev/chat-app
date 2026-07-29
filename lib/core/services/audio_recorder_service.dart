@@ -25,7 +25,7 @@ class AudioRecorderService {
   Duration get elapsed => _startedAt == null ? Duration.zero : DateTime.now().difference(_startedAt!);
 
   Future<bool> start() async {
-    if (isActive) return true; // already recording — no-op instead of restarting
+    if (isActive) return true;
     if (!await _recorder.hasPermission()) return false;
 
     if (kIsWeb) {
@@ -53,7 +53,6 @@ class AudioRecorderService {
     if (result == null) return null;
 
     if (kIsWeb) {
-      // `result` is a blob: URL for the in-memory recording; fetch its bytes.
       final response = await http.get(Uri.parse(result));
       return VoiceRecording(bytes: response.bodyBytes, extension: 'webm');
     }

@@ -8,6 +8,7 @@ import 'package:chat_app/core/utils/file_utils.dart';
 import 'package:chat_app/core/widgets/media_progress_ring.dart';
 import 'package:chat_app/features/chat/models/message_model.dart';
 import 'package:chat_app/features/chat/ui/widgets/message_meta_row.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:just_audio/just_audio.dart';
 
@@ -69,17 +70,27 @@ class _VoiceMessageBubbleState extends State<VoiceMessageBubble> {
   void _onControllerUpdate() => setState(() {});
 
   File? get _audioFile {
+    if (kIsWeb) return null;
     if (_hasLocalOriginal) return File(widget.message.localFilePath!);
     return _controller?.file;
   }
 
+  String? get _audioUrl => kIsWeb ? _controller?.url : null;
+
   Future<void> _togglePlay() async {
-    final file = _audioFile;
-    if (file == null) return;
     if (!_prepared) {
-      final duration = await _player.setFilePath(file.path);
+      Duration? duration;
+      if (kIsWeb) {
+        final url = _audioUrl;
+        if (url == null) return;
+        duration = await _player.setUrl(url);
+      } else {
+        final file = _audioFile;
+        if (file == null) return;
+        duration = await _player.setFilePath(file.path);
+      }
       _prepared = true;
-      if (duration != null && mounted) setState(() => _duration = duration);
+      if (duration != null && mounted) setState(() => _duration = duration!);
     }
     if (_player.playing) {
       await _player.pause();

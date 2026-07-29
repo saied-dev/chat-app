@@ -1,18 +1,25 @@
 import 'dart:io';
 
+import 'package:cached_network_image/cached_network_image.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:video_player/video_player.dart';
 
 class MediaViewerPage extends StatefulWidget {
-  const MediaViewerPage({required this.heroTag, super.key, this.imageFile, this.videoFile});
+  const MediaViewerPage({required this.heroTag, super.key, this.imageFile, this.imageUrl, this.videoFile, this.videoUrl});
 
   final File? imageFile;
+
+  final String? imageUrl;
+
   final File? videoFile;
+  final String? videoUrl;
+
   final String heroTag;
 
-  static Route<void> route({required String heroTag, File? imageFile, File? videoFile}) {
+  static Route<void> route({required String heroTag, File? imageFile, String? imageUrl, File? videoFile, String? videoUrl}) {
     return MaterialPageRoute(
-      builder: (_) => MediaViewerPage(imageFile: imageFile, videoFile: videoFile, heroTag: heroTag),
+      builder: (_) => MediaViewerPage(heroTag: heroTag, imageFile: imageFile, imageUrl: imageUrl, videoFile: videoFile, videoUrl: videoUrl),
       fullscreenDialog: true,
     );
   }
@@ -28,7 +35,13 @@ class _MediaViewerPageState extends State<MediaViewerPage> {
   void initState() {
     super.initState();
     final videoFile = widget.videoFile;
-    if (videoFile != null) {
+    final videoUrl = widget.videoUrl;
+    if (kIsWeb && videoUrl != null) {
+      _controller = VideoPlayerController.networkUrl(Uri.parse(videoUrl))
+        ..initialize().then((_) {
+          if (mounted) setState(() {});
+        });
+    } else if (videoFile != null) {
       _controller = VideoPlayerController.file(videoFile)
         ..initialize().then((_) {
           if (mounted) setState(() {});
@@ -44,6 +57,10 @@ class _MediaViewerPageState extends State<MediaViewerPage> {
 
   @override
   Widget build(BuildContext context) {
+    final imageFile = widget.imageFile;
+    final imageUrl = widget.imageUrl;
+    final hasImage = imageFile != null || imageUrl != null;
+
     return Scaffold(
       backgroundColor: Colors.black,
       appBar: AppBar(
@@ -55,8 +72,13 @@ class _MediaViewerPageState extends State<MediaViewerPage> {
       body: Center(
         child: Hero(
           tag: widget.heroTag,
-          child: widget.imageFile != null
-              ? InteractiveViewer(maxScale: 4, child: Image.file(widget.imageFile!, fit: BoxFit.contain))
+          child: hasImage
+              ? InteractiveViewer(
+                  maxScale: 4,
+                  child: imageFile != null
+                      ? Image.file(imageFile, fit: BoxFit.contain)
+                      : CachedNetworkImage(imageUrl: imageUrl!, fit: BoxFit.contain),
+                )
               : (_controller != null && _controller!.value.isInitialized
                     ? AspectRatio(
                         aspectRatio: _controller!.value.aspectRatio,
@@ -71,6 +93,7 @@ class _MediaViewerPageState extends State<MediaViewerPage> {
 
 class _VideoPlayerWithControls extends StatefulWidget {
   const _VideoPlayerWithControls({required this.controller});
+
   final VideoPlayerController controller;
 
   @override
