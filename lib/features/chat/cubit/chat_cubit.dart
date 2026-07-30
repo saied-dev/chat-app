@@ -208,7 +208,7 @@ class ChatCubit extends Cubit<ChatState> {
       // Mark it sent locally straight away — the watch stream reflects
       // this immediately — rather than waiting on the insert (let alone
       // the realtime echo of that insert) to reflect the finished upload.
-      await _db.upsertMessage(message.toLocalCompanion());
+      // await _db.upsertMessage(message.toLocalCompanion());
       _emitProgress();
 
       await supabase.from('messages').insert(message.toMap());

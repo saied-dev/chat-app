@@ -185,12 +185,14 @@ sealed class _TimelineItem {}
 
 class _MessageItem extends _TimelineItem {
   _MessageItem(this.message, this.showAvatar);
+
   final Message message;
   final bool showAvatar;
 }
 
 class _DividerItem extends _TimelineItem {
   _DividerItem(this.date);
+
   final DateTime date;
 }
 

@@ -128,6 +128,13 @@ class AppDatabase extends _$AppDatabase {
         .watch();
   }
 
+  Future<List<LocalMessage>> getMessages(String roomId) {
+    return (select(localMessages)
+          ..where((m) => m.roomId.equals(roomId))
+          ..orderBy([(m) => OrderingTerm.desc(m.createdAt)]))
+        .get();
+  }
+
   Future<LocalMessage?> getMessage(String id) => (select(localMessages)..where((m) => m.id.equals(id))).getSingleOrNull();
 
   Future<void> upsertMessage(LocalMessagesCompanion row) => into(localMessages).insertOnConflictUpdate(row);

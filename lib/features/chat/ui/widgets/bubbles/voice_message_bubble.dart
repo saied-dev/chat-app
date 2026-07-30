@@ -42,17 +42,7 @@ class _VoiceMessageBubbleState extends State<VoiceMessageBubble> {
   void initState() {
     super.initState();
     _duration = Duration(seconds: widget.message.durationSeconds ?? 0);
-
-    if (!_hasLocalOriginal && widget.message.mediaPath != null) {
-      _controller = MediaFetchController(
-        messageId: widget.message.id,
-        storagePath: widget.message.mediaPath!,
-        fileName: widget.message.fileName ?? 'voice.m4a',
-        type: MessageType.voice,
-        cacheManager: ChatVoiceCacheManager(),
-      )..addListener(_onControllerUpdate);
-      _controller!.ensureLocal(auto: true);
-    }
+    _maybeCreateController();
 
     _positionSub = _player.positionStream.listen((p) {
       if (mounted) setState(() => _position = p);
@@ -65,6 +55,30 @@ class _VoiceMessageBubbleState extends State<VoiceMessageBubble> {
         _player.seek(Duration.zero);
       }
     });
+  }
+
+  @override
+  void didUpdateWidget(covariant VoiceMessageBubble oldWidget) {
+    super.didUpdateWidget(oldWidget);
+
+    if (oldWidget.message.mediaPath != widget.message.mediaPath) {
+      _controller?.removeListener(_onControllerUpdate);
+      _controller?.dispose();
+      _controller = null;
+      _maybeCreateController();
+    }
+  }
+
+  void _maybeCreateController() {
+    if (_controller != null || _hasLocalOriginal || widget.message.mediaPath == null) return;
+    _controller = MediaFetchController(
+      messageId: widget.message.id,
+      storagePath: widget.message.mediaPath!,
+      fileName: widget.message.fileName ?? 'voice.m4a',
+      type: MessageType.voice,
+      cacheManager: ChatVoiceCacheManager(),
+    )..addListener(_onControllerUpdate);
+    _controller!.ensureLocal(auto: true);
   }
 
   void _onControllerUpdate() => setState(() {});

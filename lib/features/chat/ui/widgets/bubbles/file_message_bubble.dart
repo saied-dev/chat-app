@@ -36,16 +36,31 @@ class _FileMessageBubbleState extends State<FileMessageBubble> {
   @override
   void initState() {
     super.initState();
-    if (!_hasLocalOriginal && widget.message.mediaPath != null) {
-      _controller = MediaFetchController(
-        messageId: widget.message.id,
-        storagePath: widget.message.mediaPath!,
-        fileName: _fileName,
-        type: widget.message.type,
-        cacheManager: ChatFileCacheManager(),
-      )..addListener(_onUpdate);
-      _controller!.ensureLocal();
+    _maybeCreateController();
+  }
+
+  @override
+  void didUpdateWidget(covariant FileMessageBubble oldWidget) {
+    super.didUpdateWidget(oldWidget);
+
+    if (oldWidget.message.mediaPath != widget.message.mediaPath) {
+      _controller?.removeListener(_onUpdate);
+      _controller?.dispose();
+      _controller = null;
+      _maybeCreateController();
     }
+  }
+
+  void _maybeCreateController() {
+    if (_controller != null || _hasLocalOriginal || widget.message.mediaPath == null) return;
+    _controller = MediaFetchController(
+      messageId: widget.message.id,
+      storagePath: widget.message.mediaPath!,
+      fileName: _fileName,
+      type: widget.message.type,
+      cacheManager: ChatFileCacheManager(),
+    )..addListener(_onUpdate);
+    _controller!.ensureLocal();
   }
 
   void _onUpdate() => setState(() {});

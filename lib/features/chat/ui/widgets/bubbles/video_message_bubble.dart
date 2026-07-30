@@ -37,29 +37,52 @@ class _VideoMessageBubbleState extends State<VideoMessageBubble> {
   @override
   void initState() {
     super.initState();
+    _maybeCreateThumbController();
+    _maybeCreateVideoController();
+  }
+
+  @override
+  void didUpdateWidget(covariant VideoMessageBubble oldWidget) {
+    super.didUpdateWidget(oldWidget);
+
+    if (oldWidget.message.mediaThumbnailPath != widget.message.mediaThumbnailPath) {
+      _thumbController?.removeListener(_onUpdate);
+      _thumbController?.dispose();
+      _thumbController = null;
+      _maybeCreateThumbController();
+    }
+    if (oldWidget.message.mediaPath != widget.message.mediaPath) {
+      _videoController?.removeListener(_onUpdate);
+      _videoController?.dispose();
+      _videoController = null;
+      _maybeCreateVideoController();
+    }
+  }
+
+  void _maybeCreateThumbController() {
     final message = widget.message;
+    if (_thumbController != null || _hasLocalOriginal || message.mediaThumbnailPath == null) return;
+    _thumbController = MediaFetchController(
+      messageId: message.id,
+      storagePath: message.mediaThumbnailPath!,
+      fileName: 'thumb_${message.fileName ?? 'video.jpg'}.jpg',
+      type: MessageType.video,
+      cacheManager: ChatImageCacheManager(),
+    )..addListener(_onUpdate);
+    _thumbController!.ensureLocal(auto: true);
+  }
 
-    if (!_hasLocalOriginal && message.mediaThumbnailPath != null) {
-      _thumbController = MediaFetchController(
-        messageId: message.id,
-        storagePath: message.mediaThumbnailPath!,
-        fileName: 'thumb_${message.fileName ?? 'video.jpg'}.jpg',
-        type: MessageType.video,
-        cacheManager: ChatImageCacheManager(),
-      )..addListener(_onUpdate);
-      _thumbController!.ensureLocal(auto: true);
-    }
-
-    if (!_hasLocalOriginal && message.mediaPath != null) {
-      _videoController = MediaFetchController(
-        messageId: message.id,
-        storagePath: message.mediaPath!,
-        fileName: message.fileName ?? 'video.mp4',
-        type: MessageType.video,
-        cacheManager: ChatVideoCacheManager(),
-      )..addListener(_onUpdate);
-      _videoController!.ensureLocal();
-    }
+  void _maybeCreateVideoController() {
+    final message = widget.message;
+    if (_videoController != null || _hasLocalOriginal || message.mediaPath == null) return;
+    _videoController = MediaFetchController(
+      messageId: message.id,
+      storagePath: message.mediaPath!,
+      fileName: message.fileName ?? 'video.mp4',
+      type: MessageType.video,
+      cacheManager: ChatVideoCacheManager(),
+    )..addListener(_onUpdate);
+    _videoController!.ensureLocal();
   }
 
   void _onUpdate() => setState(() {});
