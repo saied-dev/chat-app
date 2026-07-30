@@ -49,6 +49,8 @@ class _ChatListPageState extends State<ChatListPage> {
 
   void _showRoomMenu(Room room) {
     final roomCubit = context.read<RoomCubit>();
+    final pined = room.isPinned ?? false;
+    final muted = room.isMuted ?? false;
     showModalBottomSheet(
       context: context,
       builder: (sheetContext) {
@@ -64,19 +66,19 @@ class _ChatListPageState extends State<ChatListPage> {
                 },
               ),
               ListTile(
-                leading: Icon(room.isPinned ? Icons.push_pin_rounded : Icons.push_pin_outlined),
-                title: Text(room.isPinned ? 'Unpin' : 'Pin'),
+                leading: Icon(pined ? Icons.push_pin_rounded : Icons.push_pin_outlined),
+                title: Text(pined ? 'Unpin' : 'Pin'),
                 onTap: () {
                   Navigator.of(sheetContext).pop();
-                  roomCubit.setPinned(room.id, !room.isPinned);
+                  roomCubit.setPinned(room.id, !pined);
                 },
               ),
               ListTile(
-                leading: Icon(room.isMuted ? Icons.notifications_active_outlined : Icons.notifications_off_outlined),
-                title: Text(room.isMuted ? 'Unmute' : 'Mute'),
+                leading: Icon(muted ? Icons.notifications_active_outlined : Icons.notifications_off_outlined),
+                title: Text(muted ? 'Unmute' : 'Mute'),
                 onTap: () {
                   Navigator.of(sheetContext).pop();
-                  roomCubit.setMuted(room.id, !room.isMuted);
+                  roomCubit.setMuted(room.id, !muted);
                 },
               ),
               ListTile(
@@ -193,6 +195,8 @@ class _ChatListPageState extends State<ChatListPage> {
                           separatorBuilder: (_, _) => const Divider(height: 1, indent: 78),
                           itemBuilder: (context, index) {
                             final room = filteredRooms[index];
+                            final pined = room.isPinned ?? false;
+                            final muted = room.isMuted ?? false;
                             final profile = profilesCubit.byId(room.otherUserId);
                             return Slidable(
                               key: ValueKey(room.id),
@@ -201,11 +205,11 @@ class _ChatListPageState extends State<ChatListPage> {
                                 extentRatio: 0.24,
                                 children: [
                                   SlidableAction(
-                                    onPressed: (_) => context.read<RoomCubit>().setPinned(room.id, !room.isPinned),
+                                    onPressed: (_) => context.read<RoomCubit>().setPinned(room.id, !pined),
                                     backgroundColor: Theme.of(context).colorScheme.primary,
                                     foregroundColor: Colors.white,
-                                    icon: room.isPinned ? Icons.push_pin_rounded : Icons.push_pin_outlined,
-                                    label: room.isPinned ? 'Unpin' : 'Pin',
+                                    icon: pined ? Icons.push_pin_rounded : Icons.push_pin_outlined,
+                                    label: pined ? 'Unpin' : 'Pin',
                                   ),
                                 ],
                               ),
@@ -214,11 +218,11 @@ class _ChatListPageState extends State<ChatListPage> {
                                 extentRatio: 0.66,
                                 children: [
                                   SlidableAction(
-                                    onPressed: (_) => context.read<RoomCubit>().setMuted(room.id, !room.isMuted),
+                                    onPressed: (_) => context.read<RoomCubit>().setMuted(room.id, !muted),
                                     backgroundColor: AppColors.warning,
                                     foregroundColor: Colors.white,
-                                    icon: room.isMuted ? Icons.notifications_active_rounded : Icons.notifications_off_rounded,
-                                    label: room.isMuted ? 'Unmute' : 'Mute',
+                                    icon: muted ? Icons.notifications_active_rounded : Icons.notifications_off_rounded,
+                                    label: muted ? 'Unmute' : 'Mute',
                                   ),
                                   SlidableAction(
                                     onPressed: (_) => context.read<RoomCubit>().setArchived(room.id, true),

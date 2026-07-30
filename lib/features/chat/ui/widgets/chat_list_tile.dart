@@ -66,7 +66,7 @@ class ChatListTile extends StatelessWidget {
                       Expanded(
                         child: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: theme.textTheme.titleMedium?.copyWith(fontSize: 16)),
                       ),
-                      if (room.isMuted)
+                      if (room.isMuted ?? false)
                         Padding(
                           padding: const EdgeInsets.only(right: 4),
                           child: Icon(Icons.notifications_off_rounded, size: 15, color: secondary),
@@ -99,14 +99,17 @@ class ChatListTile extends StatelessWidget {
                           margin: const EdgeInsets.only(left: 6),
                           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                           constraints: const BoxConstraints(minWidth: 20),
-                          decoration: BoxDecoration(color: room.isMuted ? secondary : AppColors.unreadBadge, borderRadius: BorderRadius.circular(10)),
+                          decoration: BoxDecoration(
+                            color: (room.isMuted ?? false) ? secondary : AppColors.unreadBadge,
+                            borderRadius: BorderRadius.circular(10),
+                          ),
                           child: Text(
                             '$unread',
                             textAlign: TextAlign.center,
                             style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w600),
                           ),
                         )
-                      else if (room.isPinned)
+                      else if (room.isPinned ?? false)
                         Padding(
                           padding: const EdgeInsets.only(left: 4),
                           child: Icon(Icons.push_pin_rounded, size: 14, color: secondary),

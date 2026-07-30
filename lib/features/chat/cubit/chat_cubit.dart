@@ -3,6 +3,8 @@ import 'dart:developer' as dev;
 import 'dart:io';
 
 import 'package:chat_app/core/constants/constants.dart';
+import 'package:chat_app/core/local_db/app_database.dart';
+import 'package:chat_app/core/local_db/message_mapper.dart';
 import 'package:chat_app/core/services/audio_recorder_service.dart';
 import 'package:chat_app/core/services/local_media_store.dart';
 import 'package:chat_app/core/services/media_picker_service.dart';
@@ -15,38 +17,64 @@ import 'package:uuid/uuid.dart';
 
 part 'chat_state.dart';
 
+/// Local-first: every read the UI does goes through [AppDatabase], and
+/// every write (typed here or synced down from Supabase) lands there
+/// first. `state.messages` is driven entirely by
+/// [AppDatabase.watchMessages] — a reactive query — rather than a
+/// hand-rolled in-memory map + manual re-emit, which is what left
+/// bubbles stuck showing stale data until something unrelated forced a
+/// full rebuild.
 class ChatCubit extends Cubit<ChatState> {
-  ChatCubit({required this.roomId}) : super(const ChatState()) {
+  ChatCubit({required this.roomId, AppDatabase? db}) : _db = db ?? AppDatabase.instance, super(const ChatState()) {
     _init();
   }
 
   final String roomId;
+  final AppDatabase _db;
   static const _uuid = Uuid();
 
   late final String _myUserId;
-  StreamSubscription<List<Map<String, dynamic>>>? _messagesSub;
+  StreamSubscription<List<LocalMessage>>? _localMessagesSub;
+  StreamSubscription<List<Map<String, dynamic>>>? _remoteMessagesSub;
   StreamSubscription<List<Map<String, dynamic>>>? _participantsSub;
   Timer? _recordingTicker;
 
-  List<Message> _serverMessages = [];
-
-  /// Messages this device is sending (or failed to send) that either
-  /// aren't in [_serverMessages] yet, or are shown with a locally-known
-  /// path while the network catches up.
-  final Map<String, Message> _pendingMessages = {};
   final Map<String, double> _uploadProgress = {};
-
   DateTime? _otherLastReadAt;
 
-  void _init() {
+  Future<void> _init() async {
     _myUserId = myUserId;
+    await _db.ensureRoomStub(roomId);
 
-    _messagesSub = supabase.from('messages').stream(primaryKey: ['id']).eq('room_id', roomId).order('created_at').listen((rows) {
-      _serverMessages = rows.map((row) => Message.fromMap(map: row, myUserId: _myUserId)).toList();
-      _pendingMessages.removeWhere((id, _) => _serverMessages.any((m) => m.id == id));
-      _emit();
-      _markAsRead();
+    // Single source of truth for the UI. Drift's watch() emits the
+    // current rows immediately on subscription (so anything cached from
+    // a previous session shows up instantly, even before the network
+    // catches up) and again on every future write to this table.
+    _localMessagesSub = _db.watchMessages(roomId).listen((rows) {
+      final messages = rows.map((row) => messageFromLocalRow(row, myUserId: _myUserId)).toList();
+      emit(
+        state.copyWith(
+          status: messages.isEmpty ? ChatStatus.empty : ChatStatus.loaded,
+          messages: messages,
+          otherLastReadAt: _otherLastReadAt,
+          uploadProgress: Map.of(_uploadProgress),
+        ),
+      );
     }, onError: (error, _) => emit(state.copyWith(status: ChatStatus.error, errorMessage: error.toString())));
+
+    // Supabase realtime is now purely a *sync source* that keeps the
+    // local DB current — the UI never reads from it directly. Rows are
+    // upserted in; rows that vanish from a snapshot (and were already
+    // confirmed `sent`) are treated as server-side deletes and dropped
+    // locally too. See AppDatabase.reconcileSentMessages for why
+    // `uploading`/`failed` rows are deliberately excluded from that
+    // sweep — those are locally-owned and haven't reached the server yet.
+    _remoteMessagesSub = supabase.from('messages').stream(primaryKey: ['id']).eq('room_id', roomId).order('created_at').listen((rows) async {
+      final incoming = rows.map((row) => Message.fromMap(map: row, myUserId: _myUserId)).toList();
+      await _db.upsertMessages(incoming.map((m) => m.toLocalCompanion()));
+      await _db.reconcileSentMessages(roomId, incoming.map((m) => m.id).toSet());
+      _markAsRead();
+    }, onError: (error, _) => dev.log(name: 'ChatCubit._init', 'remote messages stream error: $error'));
 
     _participantsSub = supabase.from('room_participants').stream(primaryKey: ['room_id', 'profile_id']).eq('room_id', roomId).listen((rows) {
       for (final row in rows) {
@@ -54,31 +82,16 @@ class ChatCubit extends Cubit<ChatState> {
           _otherLastReadAt = DateTime.parse(row['last_read_at'] as String).toLocal();
         }
       }
-      _emit();
+      emit(state.copyWith(otherLastReadAt: _otherLastReadAt));
     });
 
     _markAsRead();
   }
 
-  /// Recomputes the message-list part of [state] and emits, preserving
-  /// whatever the current voice-recording fields are (recording is
-  /// orthogonal to the message list, so it must not be reset here).
-  void _emit() {
-    final combined = <Message>[..._serverMessages];
-    for (final pending in _pendingMessages.values) {
-      if (!combined.any((m) => m.id == pending.id)) combined.add(pending);
-    }
-    combined.sort((a, b) => b.createdAt.compareTo(a.createdAt));
-
-    emit(
-      state.copyWith(
-        status: combined.isEmpty ? ChatStatus.empty : ChatStatus.loaded,
-        messages: combined,
-        otherLastReadAt: _otherLastReadAt,
-        uploadProgress: Map.of(_uploadProgress),
-      ),
-    );
-  }
+  /// Upload progress is deliberately kept out of the local DB — it's
+  /// ephemeral UI state, not data worth persisting — so it's folded into
+  /// the emitted state directly instead of going through a DB write.
+  void _emitProgress() => emit(state.copyWith(uploadProgress: Map.of(_uploadProgress)));
 
   Future<void> _markAsRead() async {
     try {
@@ -98,14 +111,16 @@ class ChatCubit extends Cubit<ChatState> {
 
     final id = _uuid.v4();
     final message = Message(id: id, roomId: roomId, profileId: _myUserId, content: trimmed, createdAt: DateTime.now(), isMine: true);
-    _pendingMessages[id] = message;
-    _emit();
+
+    // Local-first: this write alone is what makes the bubble appear —
+    // the watch stream in _init() picks it up immediately, no manual
+    // emit needed.
+    await _db.upsertMessage(message.toLocalCompanion());
 
     try {
       await supabase.from('messages').insert(message.toMap());
     } catch (_) {
-      _pendingMessages[id] = message.copyWith(sendStatus: MessageSendStatus.failed);
-      _emit();
+      await _db.upsertMessage(message.copyWith(sendStatus: MessageSendStatus.failed).toLocalCompanion());
     }
   }
 
@@ -164,9 +179,12 @@ class ChatCubit extends Cubit<ChatState> {
       localFilePath: localFilePath,
       localThumbnailPath: localThumb?.path,
     );
-    _pendingMessages[id] = message;
+
+    // Local-first: store it before the upload even starts, so it renders
+    // (from `localFilePath`/`media.bytes`) instantly.
+    await _db.upsertMessage(message.toLocalCompanion());
     _uploadProgress[id] = 0;
-    _emit();
+    _emitProgress();
 
     try {
       final mediaPath = await StorageService.instance.uploadChatMedia(
@@ -177,22 +195,28 @@ class ChatCubit extends Cubit<ChatState> {
         bytes: (localFile == null && media.file == null) ? media.bytes : null,
         onProgress: (progress) {
           _uploadProgress[id] = progress;
-          _emit();
+          _emitProgress();
         },
       );
       String? thumbPath;
       if (localThumb != null) {
         thumbPath = await StorageService.instance.uploadChatMedia(roomId: roomId, messageId: id, fileName: 'thumb_$fileName.jpg', file: localThumb);
       }
+
       message = message.copyWith(mediaPath: mediaPath, mediaThumbnailPath: thumbPath, sendStatus: MessageSendStatus.sent);
-      _pendingMessages[id] = message;
       _uploadProgress.remove(id);
-      _emit();
+      // Mark it sent locally straight away — the watch stream reflects
+      // this immediately — rather than waiting on the insert (let alone
+      // the realtime echo of that insert) to reflect the finished upload.
+      await _db.upsertMessage(message.toLocalCompanion());
+      _emitProgress();
+
       await supabase.from('messages').insert(message.toMap());
-    } catch (_) {
+    } catch (e) {
+      dev.log(name: 'ChatCubit.sendMediaMessage', 'upload failed: $e');
       _uploadProgress.remove(id);
-      _pendingMessages[id] = message.copyWith(sendStatus: MessageSendStatus.failed);
-      _emit();
+      await _db.upsertMessage(message.copyWith(sendStatus: MessageSendStatus.failed).toLocalCompanion());
+      _emitProgress();
     }
   }
 
@@ -258,31 +282,32 @@ class ChatCubit extends Cubit<ChatState> {
     await sendMediaMessage(media: media, type: MessageType.voice);
   }
 
+  /// Clears a one-shot recording error after the UI has shown it.
   void clearRecordingError() {
     if (state.recordingError == null) return;
     emit(state.copyWith(clearRecordingError: true));
   }
 
+  /// Re-attempts sending a message that previously failed.
   Future<void> retrySend(String messageId) async {
-    final pending = _pendingMessages[messageId];
-    if (pending == null) return;
+    final row = await _db.getMessage(messageId);
+    if (row == null) return;
+    final pending = messageFromLocalRow(row, myUserId: _myUserId);
 
     if (pending.type == MessageType.text) {
-      _pendingMessages[messageId] = pending.copyWith(sendStatus: MessageSendStatus.sent);
-      _emit();
+      await _db.upsertMessage(pending.copyWith(sendStatus: MessageSendStatus.sent).toLocalCompanion());
       try {
         await supabase.from('messages').insert(pending.toMap());
       } catch (_) {
-        _pendingMessages[messageId] = pending.copyWith(sendStatus: MessageSendStatus.failed);
-        _emit();
+        await _db.upsertMessage(pending.copyWith(sendStatus: MessageSendStatus.failed).toLocalCompanion());
       }
       return;
     }
 
     if (pending.localFilePath == null) return;
-    _pendingMessages[messageId] = pending.copyWith(sendStatus: MessageSendStatus.uploading);
+    await _db.upsertMessage(pending.copyWith(sendStatus: MessageSendStatus.uploading).toLocalCompanion());
     _uploadProgress[messageId] = 0;
-    _emit();
+    _emitProgress();
 
     try {
       final mediaPath = await StorageService.instance.uploadChatMedia(
@@ -292,32 +317,34 @@ class ChatCubit extends Cubit<ChatState> {
         file: File(pending.localFilePath!),
         onProgress: (progress) {
           _uploadProgress[messageId] = progress;
-          _emit();
+          _emitProgress();
         },
       );
       final updated = pending.copyWith(mediaPath: mediaPath, sendStatus: MessageSendStatus.sent);
-      _pendingMessages[messageId] = updated;
       _uploadProgress.remove(messageId);
-      _emit();
+      await _db.upsertMessage(updated.toLocalCompanion());
+      _emitProgress();
       await supabase.from('messages').insert(updated.toMap());
     } catch (e) {
       dev.log(name: 'ChatCubit.retrySend', 'retrySend in failed: $e');
-
       _uploadProgress.remove(messageId);
-      _pendingMessages[messageId] = pending.copyWith(sendStatus: MessageSendStatus.failed);
-      _emit();
+      await _db.upsertMessage(pending.copyWith(sendStatus: MessageSendStatus.failed).toLocalCompanion());
+      _emitProgress();
     }
   }
 
-  void discardFailedMessage(String messageId) {
-    _pendingMessages.remove(messageId);
+  /// Discards a failed / in-flight outgoing message without deleting
+  /// anything from the server (nothing was ever persisted there).
+  Future<void> discardFailedMessage(String messageId) async {
+    await _db.deleteMessage(messageId);
     _uploadProgress.remove(messageId);
-    _emit();
+    _emitProgress();
   }
 
   Future<void> deleteMessage(Message message) async {
     try {
       await supabase.from('messages').delete().eq('id', message.id);
+      await _db.deleteMessage(message.id);
       final paths = [if (message.mediaPath != null) message.mediaPath!, if (message.mediaThumbnailPath != null) message.mediaThumbnailPath!];
       if (paths.isNotEmpty) {
         await StorageService.instance.deleteChatMedia(paths);
@@ -334,7 +361,8 @@ class ChatCubit extends Cubit<ChatState> {
 
   @override
   Future<void> close() {
-    _messagesSub?.cancel();
+    _localMessagesSub?.cancel();
+    _remoteMessagesSub?.cancel();
     _participantsSub?.cancel();
     _recordingTicker?.cancel();
     return super.close();

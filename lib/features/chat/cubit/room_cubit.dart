@@ -3,6 +3,8 @@ import 'dart:developer' as dev;
 
 import 'package:chat_app/core/constants/app_constants.dart';
 import 'package:chat_app/core/constants/constants.dart';
+import 'package:chat_app/core/local_db/app_database.dart';
+import 'package:chat_app/core/local_db/room_mapper.dart';
 import 'package:chat_app/features/chat/models/message_model.dart';
 import 'package:chat_app/features/chat/models/room.dart';
 import 'package:chat_app/features/profile/cubit/profile_cubit.dart';
@@ -13,8 +15,9 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 part 'room_state.dart';
 
 class RoomCubit extends Cubit<RoomState> {
-  RoomCubit({required this.profilesCubit}) : super(RoomsLoading());
+  RoomCubit({required this.profilesCubit, AppDatabase? db}) : _db = db ?? AppDatabase.instance, super(RoomsLoading());
   final ProfilesCubit profilesCubit;
+  final AppDatabase _db;
   late final String _myUserId;
   List<Profile> _newUsers = [];
   List<Room> _rooms = [];
@@ -28,9 +31,19 @@ class RoomCubit extends Cubit<RoomState> {
     _initialized = true;
     _myUserId = myUserId;
 
+    // Local-first: paint whatever was cached from the last successful
+    // sync immediately, before the network is even touched. This is
+    // what keeps the chat list from going blank when offline.
+    final cachedRooms = await _db.getRoomsOnce();
+    if (cachedRooms.isNotEmpty) {
+      _rooms = cachedRooms.map((r) => roomFromLocalRow(r, myUserId: _myUserId)).toList();
+      _sortAndEmit(persist: false);
+    }
+
     try {
       final data = await supabase.from('profiles').select().not('id', 'eq', _myUserId).order('created_at').limit(20);
       _newUsers = (data as List).map((m) => Profile.fromMap(m as Map<String, dynamic>)).toList();
+      if (state is RoomsLoaded) _sortAndEmit(persist: false);
     } catch (e) {
       dev.log(name: 'RoomCubit.initializeRooms', 'loading profiles failed: $e');
 
@@ -40,7 +53,17 @@ class RoomCubit extends Cubit<RoomState> {
     _participantsSub = supabase
         .from('room_participants')
         .stream(primaryKey: ['room_id', 'profile_id'])
-        .listen((rows) => _rebuildRooms(rows), onError: (e, _) => emit(RoomsError('Error loading rooms: $e')));
+        .listen(
+          (rows) => _rebuildRooms(rows),
+          onError: (e, _) {
+            dev.log(name: 'RoomCubit.initializeRooms', 'room participants stream failed: $e');
+            // Only surface a hard error if there's truly nothing to show
+            // (e.g. first-ever launch with no connectivity yet) —
+            // otherwise keep showing whatever's cached/already loaded
+            // rather than blanking the screen on a dropped connection.
+            if (_rooms.isEmpty) emit(RoomsError('Error loading rooms: $e'));
+          },
+        );
   }
 
   void _rebuildRooms(List<Map<String, dynamic>> rows) {
@@ -131,17 +154,23 @@ class RoomCubit extends Cubit<RoomState> {
         });
   }
 
-  void _sortAndEmit() {
+  void _sortAndEmit({bool persist = true}) {
     final sorted = [..._rooms]
       ..sort((a, b) {
-        if (a.isPinned != b.isPinned) return a.isPinned ? -1 : 1;
+        if (a.isPinned != b.isPinned) return (a.isPinned??false) ? -1 : 1;
         final at = a.lastMessage?.createdAt ?? a.createdAt;
         final bt = b.lastMessage?.createdAt ?? b.createdAt;
         return bt.compareTo(at);
       });
     emit(
-      RoomsLoaded(rooms: sorted.where((r) => !r.isArchived).toList(), archivedRooms: sorted.where((r) => r.isArchived).toList(), newUsers: _newUsers),
+      RoomsLoaded(rooms: sorted.where((r) => !(r.isArchived??false)).toList(), archivedRooms: sorted.where((r) => (r.isArchived??false)).toList(), newUsers: _newUsers),
     );
+
+    if (persist) {
+      // Fire-and-forget: keeps the local cache fresh so the next offline
+      // launch has something to paint immediately. Never blocks the UI.
+      unawaited(_db.upsertRoomSnapshots(sorted.map((r) => r.toLocalCompanion())));
+    }
   }
 
   /// Creates or returns the existing 1:1 room id for the given user.
@@ -198,6 +227,7 @@ class RoomCubit extends Cubit<RoomState> {
     _rooms.removeWhere((r) => r.id == roomId);
     _messagePreviewSubs.remove(roomId)?.cancel();
     _sortAndEmit();
+    unawaited(_db.deleteRoom(roomId));
     try {
       await supabase.from('room_participants').delete().eq('room_id', roomId).eq('profile_id', _myUserId);
     } catch (_) {}

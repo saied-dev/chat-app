@@ -34,9 +34,9 @@ class Room {
   /// against a message's `createdAt` to render single vs. double ticks.
   final DateTime? otherLastReadAt;
 
-  final bool isPinned;
-  final bool isMuted;
-  final bool isArchived;
+  final bool? isPinned;
+  final bool?isMuted;
+  final bool? isArchived;
 
   /// Number of messages from the other participant created after
   /// [myLastReadAt].
