@@ -73,7 +73,7 @@ class _LoginPageState extends State<LoginPage> {
                   children: [
                     const SizedBox(height: 32),
                     _Logo(),
-                    const SizedBox(height: 28),
+                    const SizedBox(height: 100),
                     Text('Welcome back', style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700)),
                     const SizedBox(height: 6),
                     Text(
@@ -142,17 +142,8 @@ class _LoginPageState extends State<LoginPage> {
 class _Logo extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
-    final color = Theme.of(context).colorScheme.primary;
     return Center(
-      child: Container(
-        width: 84,
-        height: 84,
-        decoration: BoxDecoration(
-          gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [color, color.withValues(alpha: 0.7)]),
-          borderRadius: BorderRadius.circular(24),
-        ),
-        child: const Icon(Icons.chat_bubble_rounded, color: Colors.white, size: 40),
-      ),
+      child: Image.asset('assets/icons/app_icon.png', height: 120, width: 120, fit: BoxFit.scaleDown),
     );
   }
 }

@@ -8,7 +8,7 @@
     <!-- Only needed if you support Android 12 (API 32) or below -->
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
     <application
-        android:label="chat_app"
+        android:label="ChatAPP"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity
