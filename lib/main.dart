@@ -12,7 +12,7 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await dotenv.load();
 
-  await Supabase.initialize(url: dotenv.env['SUPABASE_URL']!, publishableKey: dotenv.env['SUPABASE_PUBLISH_KEY']);
+  await Supabase.initialize(url: 'https://ubcnejpqmgsdfovfbdbn.supabase.co', publishableKey: 'sb_publishable_sPTaCYP_JWnKy8cAEsZ7vw_M7cP3QeR');
   PresenceService.instance.start();
   runApp(const MyApp());
 }
